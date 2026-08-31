@@ -138,6 +138,23 @@
             "name": "resize_filter"
           },
           "link": null
+        },
+        {
+          "color_off": null,
+          "color_on": null,
+          "dir": null,
+          "label": null,
+          "localized_name": "when_too_large",
+          "locked": null,
+          "name": "when_too_large",
+          "nameLocked": null,
+          "removable": null,
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "when_too_large"
+          },
+          "link": null
         }
       ],
       "outputs": [
@@ -226,8 +243,20 @@
         1,
         1,
         "area",
+        "stop",
         ""
-      ]
+      ],
+      "widgets_values_named": {
+        "frame_rate": 0,
+        "max_frames": 0,
+        "longer_side": 0,
+        "shorter_side": 0,
+        "divisible_by": 1,
+        "frame_step": 1,
+        "resize_filter": "area",
+        "when_too_large": "stop",
+        "ts_video_loader": ""
+      }
     },
     {
       "id": 2,
@@ -543,6 +572,21 @@
           "color_on": null,
           "dir": null,
           "label": null,
+          "localized_name": "hdr_image",
+          "locked": null,
+          "name": "hdr_image",
+          "nameLocked": null,
+          "removable": null,
+          "shape": 7,
+          "type": "TS_LTX_HDR_IMAGE",
+          "pos": null,
+          "link": null
+        },
+        {
+          "color_off": null,
+          "color_on": null,
+          "dir": null,
+          "label": null,
           "localized_name": "fps",
           "locked": null,
           "name": "fps",
@@ -704,7 +748,17 @@
         true,
         "auto",
         ""
-      ]
+      ],
+      "widgets_values_named": {
+        "fps": 24,
+        "filename_prefix": "video/TS",
+        "format": "H.264 / MP4",
+        "format.quality": "good",
+        "encoder": "software",
+        "save_metadata": true,
+        "preview": "auto",
+        "ts_video_saver": ""
+      }
     },
     {
       "id": 4,
@@ -759,7 +813,8 @@
       "properties": {
         "Node name for S&R": "PreviewAny"
       },
-      "widgets_values": []
+      "widgets_values": [],
+      "widgets_values_named": {}
     }
   ],
   "links": [
