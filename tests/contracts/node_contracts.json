@@ -4413,6 +4413,103 @@
       }
     }
   },
+  "TS_LTX_ReferenceConditioning": {
+    "api": "v3",
+    "category": "TS/Video",
+    "class_name": "TS_LTX_ReferenceConditioning",
+    "display_name": "TS LTX Reference Conditioning",
+    "effective_widget_order": [
+      "strength",
+      "position_mode",
+      "start_frame",
+      "num_frames",
+      "zero_ref_timesteps"
+    ],
+    "inputs": [
+      {
+        "index": 0,
+        "name": "model",
+        "type": "Model"
+      },
+      {
+        "index": 1,
+        "name": "vae",
+        "type": "Vae"
+      },
+      {
+        "index": 2,
+        "name": "image",
+        "type": "Image"
+      },
+      {
+        "index": 3,
+        "name": "target_latent",
+        "optional": true,
+        "type": "Latent"
+      },
+      {
+        "index": 4,
+        "name": "strength",
+        "type": "Float"
+      },
+      {
+        "index": 5,
+        "name": "position_mode",
+        "type": "Combo"
+      },
+      {
+        "advanced": true,
+        "index": 6,
+        "name": "start_frame",
+        "type": "Int"
+      },
+      {
+        "advanced": true,
+        "index": 7,
+        "name": "num_frames",
+        "type": "Int"
+      },
+      {
+        "advanced": true,
+        "index": 8,
+        "name": "zero_ref_timesteps",
+        "type": "Boolean"
+      }
+    ],
+    "outputs": [
+      {
+        "display_name": "model",
+        "index": 0,
+        "name": "model",
+        "type": "Model"
+      }
+    ],
+    "python_file": "nodes/video/ts_ltx_reference_conditioning.py",
+    "widgets": {
+      "num_frames": {
+        "default": 1,
+        "max": 25,
+        "min": 1
+      },
+      "position_mode": {
+        "default": "reference"
+      },
+      "start_frame": {
+        "default": 0,
+        "max": 240,
+        "min": 0
+      },
+      "strength": {
+        "default": 1.0,
+        "max": 2.0,
+        "min": 0.0,
+        "step": 0.05
+      },
+      "zero_ref_timesteps": {
+        "default": false
+      }
+    }
+  },
   "TS_LamaCleanup": {
     "api": "v3",
     "category": "TS/Image/Retouch",
