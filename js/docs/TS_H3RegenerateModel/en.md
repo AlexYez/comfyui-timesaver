@@ -4,7 +4,7 @@ Loads Standard Regenerate from one self-contained checkpoint.
 The node has one `model` input and one **Regenerate** selector (`lora_name`).
 
 1. Connect a clean pruned **H3 FL2VA** directly from its loader, or a clean pruned **H3 Ref2VA** for Full Reference. Keep generation LoRAs on a separate branch.
-2. Select `open_h3_regenerate_2k_lora_complete.safetensors` from `models/loras` in **Regenerate**.
+2. Select your complete `.safetensors` bundle in **Regenerate**. The selector finds it in `models/loras`, its subfolders, and any `loras` directories registered in `extra_model_paths.yaml`. The bundle can have any filename.
 3. Connect the output `model` to **TS H3 Regenerate**, where denoise, steps and dimensions are configured.
 
 When updating an older graph, select the complete file again. The public loader

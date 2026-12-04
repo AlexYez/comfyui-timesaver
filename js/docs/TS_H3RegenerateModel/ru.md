@@ -4,7 +4,7 @@
 В ноде один вход `model` и одно поле **Regenerate** (`lora_name`).
 
 1. Подключите чистую **pruned H3 FL2VA** напрямую из загрузчика. Для Full Reference используйте чистую **pruned H3 Ref2VA**. LoRA первичной генерации подключаются к отдельной ветке.
-2. В поле **Regenerate** выберите `open_h3_regenerate_2k_lora_complete.safetensors` из `models/loras`.
+2. В поле **Regenerate** выберите свой полный комплект `.safetensors`. Нода ищет его в `models/loras`, её подпапках и дополнительных папках `loras` из `extra_model_paths.yaml`. Имя файла может быть любым.
 3. Выход `model` подключите к **TS H3 Regenerate**. Denoise, шаги и размер задаются там.
 
 При обновлении старого графа заново выберите complete-файл. Прежний раздельный
