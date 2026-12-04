@@ -110,7 +110,7 @@ const STYLE_TEXT = `
 .ts-sp__pill:hover:not(:disabled){background:var(--ts-accent-soft);border-color:var(--ts-accent-line);color:var(--ts-text)}
 .ts-sp__pill:active:not(:disabled){transform:translateY(1px)}
 .ts-sp__pill:disabled{opacity:.5;cursor:not-allowed}
-.ts-sp__pill--toggle.is-on{background:var(--ts-accent);border-color:var(--ts-accent-strong);color:var(--ts-accent-contrast)}
+.ts-sp__pill--toggle.is-on,.ts-sp__pill--toggle.is-on:hover:not(:disabled){background:var(--ts-accent);border-color:var(--ts-accent-strong);color:var(--ts-accent-contrast)}
 .ts-sp__pill--ai{letter-spacing:.6px}
 .ts-sp__attach{position:relative;flex:0 0 auto;width:26px;height:26px;border-radius:6px;
     overflow:hidden;border:1px solid var(--ts-border);background:var(--ts-surface);
@@ -826,10 +826,8 @@ function setupSuperPrompt(node) {
     function syncUiFromWidgets() {
         if (disposed) return;
         textarea.value = String(getWidgetValue(node, TEXT_WIDGET, "") || "");
-        hqToggle.classList.toggle(
-            "is-on",
-            toBoolean(getWidgetValue(node, HIGH_QUALITY_WIDGET, false)),
-        );
+        refreshVoiceHqToggle();
+        refreshAiHqToggle();
         const preset = String(getWidgetValue(node, SYSTEM_PRESET_WIDGET, "") || "");
         if (preset && Array.from(presetSelect.options).some((o) => o.value === preset)) {
             presetSelect.value = preset;
@@ -849,15 +847,17 @@ function setupSuperPrompt(node) {
     function syncTextFromUi() {
         setWidgetValue(node, TEXT_WIDGET, textarea.value);
     }
-    function syncHighQualityFromUi() {
-        setWidgetValue(node, HIGH_QUALITY_WIDGET, hqToggle.classList.contains("is-on"));
-    }
     function syncPresetFromUi() {
         setWidgetValue(node, SYSTEM_PRESET_WIDGET, presetSelect.value);
     }
 
     function isHighQualityEnabled() {
-        return hqToggle.classList.contains("is-on");
+        return toBoolean(getWidgetValue(node, HIGH_QUALITY_WIDGET, false));
+    }
+    function refreshVoiceHqToggle() {
+        const enabled = isHighQualityEnabled();
+        hqToggle.classList.toggle("is-on", enabled);
+        hqToggle.setAttribute("aria-pressed", String(enabled));
     }
     function getActiveVoiceModel() {
         return isHighQualityEnabled() ? HIGH_QUALITY_MODEL : DEFAULT_MODEL;
@@ -1445,7 +1445,7 @@ function setupSuperPrompt(node) {
     // AI enhance
     // -----------------------------------------------------------------
     function aiHqEnabled() {
-        return Boolean(getWidgetValue(node, BIGGER_MODEL_WIDGET, false));
+        return toBoolean(getWidgetValue(node, BIGGER_MODEL_WIDGET, false));
     }
 
     function refreshAiHqToggle() {
@@ -1458,11 +1458,7 @@ function setupSuperPrompt(node) {
         // Значение живёт в скрытом виджете: так оно уезжает в сохранённый
         // workflow и доезжает до `execute`, а зеркало в properties страхует
         // Vue-режим (§12.5.13).
-        const widget = getWidget(node, BIGGER_MODEL_WIDGET);
-        if (widget) {
-            widget.value = next;
-            widget.callback?.(next);
-        }
+        if (!setWidgetValue(node, BIGGER_MODEL_WIDGET, next)) return;
         node.properties ||= {};
         node.properties[BIGGER_MODEL_WIDGET] = next;
         refreshAiHqToggle();
@@ -1944,8 +1940,11 @@ function setupSuperPrompt(node) {
             setStatus(L.finishRecordingHq, "info", STATUS_RESET_DELAY_MS);
             return;
         }
-        hqToggle.classList.toggle("is-on");
-        syncHighQualityFromUi();
+        const next = !isHighQualityEnabled();
+        if (!setWidgetValue(node, HIGH_QUALITY_WIDGET, next)) return;
+        node.properties ||= {};
+        node.properties[HIGH_QUALITY_WIDGET] = next;
+        refreshVoiceHqToggle();
         syncActiveVoiceModel();
         refreshStatus();
     });
