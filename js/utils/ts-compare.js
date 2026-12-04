@@ -220,6 +220,15 @@ function setupCompare(node) {
         node.properties ||= {};
         node.properties[PROP_PAYLOAD] = payload;
 
+        if (payload.mode === "empty") {
+            fullscreen?.close();
+            clip?.teardown();
+            clip = null;
+            stills?.hide();
+            slot.replaceChildren(idle);
+            return;
+        }
+
         if (payload.mode === "image") {
             // Если ролик показывали во весь экран, а пришли кадры — окно надо
             // закрыть: иначе в нём останется шторка от уже снесённого плеера.
@@ -242,8 +251,9 @@ function setupCompare(node) {
                 slot.appendChild(stills.element);
             }
             stills.show(
-                viewUrl(payload, payload.filename_a),
-                viewUrl(payload, payload.filename_b),
+                payload.filename_a && viewUrl(payload, payload.filename_a),
+                payload.filename_b && viewUrl(payload, payload.filename_b),
+                payload.single_side,
             );
             return;
         }
@@ -254,11 +264,14 @@ function setupCompare(node) {
             clip = createVideoCompare(t);
             clip.expandButton.addEventListener("click", () => openFullscreen(clip));
         }
-        clear();
-        slot.appendChild(clip.element);
+        if (!(fullscreenOf === clip && fullscreen?.isOpen())) {
+            clear();
+            slot.appendChild(clip.element);
+        }
         clip.show(viewUrl(payload, payload.filename), {
             labelA: payload.label_a,
             labelB: payload.label_b,
+            singleSide: payload.single_side,
         });
         clip.relayout();
     };

@@ -1,5 +1,7 @@
 # TS Compare
 
+Both image inputs are optional. For text-only generation, connect the result to `image_b` and leave `image_a` open. A single connected image or clip is shown as a plain preview without the wipe or side labels. Connecting both inputs enables comparison. Running with both empty clears the preview.
+
 Fully and partly transparent areas are shown over a checkerboard in the preview.
 
 Scroll over the frame to zoom both sides around the mouse pointer. This works for images and video, in the node and in fullscreen. You can still drag the wipe while zoomed in. Each new result starts fitted to the preview.
