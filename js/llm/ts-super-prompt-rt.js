@@ -133,7 +133,7 @@ const STYLE_TEXT = `
     stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* Группа настроек прижата вправо: слева действия, справа то, что их настраивает. */
 .ts-sp__group--settings{margin-left:auto}
-.ts-sp__pill--toggle.is-on{background:var(--ts-accent);border-color:var(--ts-accent-strong);color:var(--ts-accent-contrast)}
+.ts-sp__pill--toggle.is-on,.ts-sp__pill--toggle.is-on:hover:not(:disabled){background:var(--ts-accent);border-color:var(--ts-accent-strong);color:var(--ts-accent-contrast)}
 .ts-sp__pill--ai{letter-spacing:.6px}
 .ts-sp__attach{position:relative;flex:0 0 auto;width:26px;height:26px;border-radius:6px;
     overflow:hidden;border:1px solid var(--ts-border);background:var(--ts-surface);
@@ -910,16 +910,12 @@ function setupSuperPrompt(node) {
     function syncTextFromUi() {
         setWidgetValue(node, TEXT_WIDGET, textarea.value);
     }
-    function syncHighQualityFromUi() {
-        // Значение и так живёт в виджете — переключатель пишет прямо туда.
-        setWidgetValue(node, HIGH_QUALITY_WIDGET, aiHqEnabled());
-    }
     function syncPresetFromUi() {
         setWidgetValue(node, SYSTEM_PRESET_WIDGET, presetSelect.value);
     }
 
     function isHighQualityEnabled() {
-        return Boolean(getWidgetValue(node, HIGH_QUALITY_WIDGET, false));
+        return toBoolean(getWidgetValue(node, HIGH_QUALITY_WIDGET, false));
     }
     function getActiveVoiceModel() {
         return isHighQualityEnabled() ? HIGH_QUALITY_MODEL : DEFAULT_MODEL;
@@ -1566,13 +1562,10 @@ function setupSuperPrompt(node) {
     // -----------------------------------------------------------------
     // AI enhance
     // -----------------------------------------------------------------
-    function aiHqEnabled() {
-        return Boolean(getWidgetValue(node, HIGH_QUALITY_WIDGET, false));
-    }
-
     function refreshAiHqToggle() {
-        aiHqToggle.classList.toggle("is-on", aiHqEnabled());
-        aiHqToggle.setAttribute("aria-pressed", aiHqEnabled() ? "true" : "false");
+        const enabled = isHighQualityEnabled();
+        aiHqToggle.classList.toggle("is-on", enabled);
+        aiHqToggle.setAttribute("aria-pressed", String(enabled));
     }
 
     function keepLoadedEnabled() {
@@ -1608,15 +1601,11 @@ function setupSuperPrompt(node) {
             setStatus(L.finishRecordingHq, "info", STATUS_RESET_DELAY_MS);
             return;
         }
-        const next = !aiHqEnabled();
+        const next = !isHighQualityEnabled();
         // Значение живёт в скрытом виджете: так оно уезжает в сохранённый
         // workflow и доезжает до `execute`, а зеркало в properties страхует
         // Vue-режим (§12.5.13).
-        const widget = getWidget(node, HIGH_QUALITY_WIDGET);
-        if (widget) {
-            widget.value = next;
-            widget.callback?.(next);
-        }
+        if (!setWidgetValue(node, HIGH_QUALITY_WIDGET, next)) return;
         node.properties ||= {};
         node.properties[HIGH_QUALITY_WIDGET] = next;
         refreshAiHqToggle();
@@ -1649,7 +1638,7 @@ function setupSuperPrompt(node) {
             attached_image: String(list[0] || ""),
             attached_image_2: String(list[1] || ""),
             // Один переключатель качества: он же выбирает модель для речи.
-            high_quality: Boolean(getWidgetValue(node, HIGH_QUALITY_WIDGET, false)),
+            high_quality: isHighQualityEnabled(),
             keep_loaded: Boolean(getWidgetValue(node, KEEP_LOADED_WIDGET, false)),
             operation_id: state.activeAiOperationId,
             seed: freshSeed(),
