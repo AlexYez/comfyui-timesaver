@@ -3570,7 +3570,7 @@
       },
       "lora_name": {
         "name": "Regenerate",
-        "tooltip": "Один complete-файл из models/loras: объединённая LoRA, все ветки Sharp и эталонная таблица. Факторы bf16; отдельные Sharp и reference checkpoint не нужны."
+        "tooltip": "Полный комплект Regenerate из любой зарегистрированной папки LoRA или её подпапки. Имя файла может быть любым. Внутри объединённая LoRA, ветки Sharp и эталонная таблица."
       }
     },
     "outputs": {

@@ -3,10 +3,13 @@ from __future__ import annotations
 
 import logging
 import math
+import os
+from functools import lru_cache
 
 import folder_paths
 import torch
 from comfy_api.v0_0_2 import IO
+from safetensors import SafetensorError
 
 from . import _h3_core as core
 from . import _regenerate as regen
@@ -22,11 +25,34 @@ LOCK_OVERLAP = "continue (lock overlap)"
 BLEND_OVERLAP = "continue (blend overlap)"
 
 
-def _files(category, needle):
-    needles = (needle,) if isinstance(needle, str) else needle
-    files = folder_paths.get_filename_list(category)
-    ordered = list(dict.fromkeys(p for n in needles for p in files if n in p.lower()))
-    return ordered or [f"(missing {needles[0]})"]
+_BUNDLE_NAME = "open_h3_regenerate_2k_lora_complete"
+
+
+@lru_cache(maxsize=4096)
+def _has_bundle_metadata(path, _file_stamp):
+    try:
+        return regen.is_bundle(path)
+    except (SafetensorError, ValueError):
+        return False
+
+
+def _bundle_options():
+    preferred, other = [], []
+    for name in folder_paths.get_filename_list("loras"):
+        if not name.lower().endswith(".safetensors"):
+            continue
+        path = folder_paths.get_full_path("loras", name)
+        if path is None:
+            continue
+        try:
+            info = os.stat(path)
+            stamp = (info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+            if _has_bundle_metadata(path, stamp):
+                (preferred if _BUNDLE_NAME in name.lower() else other).append(name)
+        except OSError:
+            # A removed or temporarily unavailable LoRA must not break the selector.
+            continue
+    return preferred + other or [f"(missing {_BUNDLE_NAME})"]
 
 
 class TS_H3RegenerateModel(IO.ComfyNode):
@@ -38,8 +64,8 @@ class TS_H3RegenerateModel(IO.ComfyNode):
             inputs=[
                 IO.Model.Input("model", tooltip="Clean pruned H3 FL2VA or Ref2VA directly from its loader. Generation LoRAs stay on a separate branch."),
                 IO.Combo.Input("lora_name", display_name="Regenerate",
-                               options=_files("loras", "open_h3_regenerate_2k_lora_complete"),
-                               tooltip="One complete Standard Regenerate file from models/loras: merged LoRA, all Sharp branches and the reference table. BF16 LoRA factors; no separate Sharp or reference checkpoint is required."),
+                               options=_bundle_options(),
+                               tooltip="Complete Standard Regenerate bundles in any folder registered for LoRAs. The file may have any name. Each bundle includes the merged LoRA, Sharp branches and the reference table."),
             ],
             outputs=[IO.Model.Output("model"), IO.String.Output("report")],
         )
@@ -48,7 +74,7 @@ class TS_H3RegenerateModel(IO.ComfyNode):
     def execute(cls, model, lora_name):
         path = folder_paths.get_full_path_or_raise("loras", lora_name)
         if not regen.is_bundle(path):
-            raise ValueError("Select open_h3_regenerate_2k_lora_complete.safetensors: the complete file must include Sharp branches and the reference table.")
+            raise ValueError("Select a Standard Regenerate bundle: the complete file must include Sharp branches and the reference table.")
         return cls._load_recipe(model, lora_name, None, None)
 
     @classmethod
@@ -71,12 +97,12 @@ class TS_H3RegenerateModel(IO.ComfyNode):
             return IO.NodeOutput(result, report)
         if recipe != ic.STANDARD:
             raise ValueError(f"Unknown Regenerate recipe: {recipe}")
-        if "open_h3_regenerate_2k_ic_" in lora_name.lower():
-            raise ValueError("The IC adapter requires recipe=IC up3 (HyperFlow), not Standard.")
         if not getattr(dm, "use_adaln_curves", False):
             raise ValueError("TS Regenerate currently supports pruned H3 models with AdaLN curves.")
         lora_path = folder_paths.get_full_path_or_raise("loras", lora_name)
         complete = regen.is_bundle(lora_path)
+        if not complete and "open_h3_regenerate_2k_ic_" in lora_name.lower():
+            raise ValueError("The IC adapter requires recipe=IC up3 (HyperFlow), not Standard.")
         reference = regen.read_reference_table(lora_path if complete else folder_paths.get_full_path_or_raise("diffusion_models", reference_checkpoint))
         sharp_path = lora_path if complete else folder_paths.get_full_path_or_raise("loras", sharp_name)
         patches = regen.read_patches(lora_path, model.model.state_dict(),
