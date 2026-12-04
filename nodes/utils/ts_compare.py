@@ -62,13 +62,15 @@ class TS_Compare(IO.ComfyNode):
             inputs=[
                 IO.Image.Input(
                     "image_a",
-                    tooltip="Left of the wipe — usually the original.",
+                    optional=True,
+                    tooltip="Optional original, shown on the left. With B disconnected, previews A alone.",
                 ),
                 IO.Image.Input(
                     "image_b",
+                    optional=True,
                     tooltip=(
-                        "Right of the wipe — usually the result. Resized to A's frame, "
-                        "because a wipe over two different sizes compares nothing."
+                        "Optional result, shown on the right and resized to A for comparison. "
+                        "Connect only B for text-to-image or text-to-video."
                     ),
                 ),
                 IO.Float.Input(
@@ -199,23 +201,27 @@ class TS_Compare(IO.ComfyNode):
     @classmethod
     def execute(
         cls,
-        image_a,
-        image_b,
+        image_a=None,
+        image_b=None,
         fps: float = 24.0,
         label_a: str = "before",
         label_b: str = "after",
     ) -> IO.NodeOutput:
         import numpy as np
 
-        for name, value in (("image_a", image_a), ("image_b", image_b)):
-            if value is None or value.ndim != 4 or int(value.shape[0]) < 1:
-                raise ValueError(f"{LOG_PREFIX} '{name}' must be a batch shaped [B,H,W,C].")
+        sides = {key: value for key, value in (("a", image_a), ("b", image_b)) if value is not None}
+        if not sides:
+            return IO.NodeOutput(ui={PREVIEW_UI_KEY: [{"mode": "empty"}]})
+        for key, value in sides.items():
+            if value.ndim != 4 or int(value.shape[0]) < 1:
+                raise ValueError(f"{LOG_PREFIX} 'image_{key}' must be a batch shaped [B,H,W,C].")
 
         # ⚠️ Размер берём из формы тензора, а кадры готовим по одному прямо по
         # ходу записи (см. _frame_uint8): пачка целиком в памяти не
         # разворачивается ни в байты, ни во float.
-        len_a, len_b = int(image_a.shape[0]), int(image_b.shape[0])
-        height, width = int(image_a.shape[1]), int(image_a.shape[2])
+        first = next(iter(sides.values()))
+        height, width = map(int, first.shape[1:3])
+        count = max(int(images.shape[0]) for images in sides.values())
 
         # Ширина превью: уменьшаем ДО складывания, иначе в файл уедет двойная
         # высота полного разрешения.
@@ -223,7 +229,7 @@ class TS_Compare(IO.ComfyNode):
         view_w = max(2, int(round(width * scale)) - (int(round(width * scale)) % 2))
         view_h = max(2, int(round(height * scale)) - (int(round(height * scale)) % 2))
 
-        still = len_a == 1 and len_b == 1
+        still = count == 1
         payload = {
             "mode": "image" if still else "video",
             "label_a": str(label_a or "before"),
@@ -234,30 +240,27 @@ class TS_Compare(IO.ComfyNode):
             "subfolder": "",
         }
 
+        if len(sides) == 1:
+            payload["single_side"] = next(iter(sides))
+
         if still:
             # ⚠️ PNG, а не кадр видео: сравнивают детали, а H.264 уничтожил бы
             # ровно то, на что человек смотрит.
-            report = cls._progress(2)
-            raise_if_interrupted()
-            payload["filename_a"] = cls._save_png(
-                cls._side_frame(image_a, 0, view_w, view_h), "a")
-            if report is not None:
-                report(1)
-            raise_if_interrupted()
-            payload["filename_b"] = cls._save_png(
-                cls._side_frame(image_b, 0, view_w, view_h), "b")
-            if report is not None:
-                report(2)
+            report = cls._progress(len(sides))
+            for step, (key, images) in enumerate(sides.items(), start=1):
+                raise_if_interrupted()
+                payload[f"filename_{key}"] = cls._save_png(cls._side_frame(images, 0, view_w, view_h), key)
+                if report is not None:
+                    report(step)
             # ⚠️ «x», а не «×»: в cp1251 знака умножения нет, и на русской
             # Windows с выводом не в консоль эта строка роняла поток очереди
             # ComfyUI целиком (замерено 28.09.2026, tests/test_log_encoding.py).
-            logger.info("%s two stills %dx%d.", LOG_PREFIX, view_w, view_h)
+            logger.info("%s %d still(s) %dx%d.", LOG_PREFIX, len(sides), view_w, view_h)
         else:
-            count = max(len_a, len_b)
-            if len_a != len_b:
+            if len(sides) == 2 and image_a.shape[0] != image_b.shape[0]:
                 logger.info(
                     "%s sides are %d and %d frames; the shorter holds its last frame.",
-                    LOG_PREFIX, len_a, len_b,
+                    LOG_PREFIX, image_a.shape[0], image_b.shape[0],
                 )
             # ⚠️ Полоса заводится ДО первого кадра: подготовка кадров идёт
             # внутри того же цикла, что и запись, и полоса покрывает обе.
@@ -280,15 +283,15 @@ class TS_Compare(IO.ComfyNode):
                     return held[1]
                 return frame_at
 
-            left_at = side(image_a, len_a, [None, None])
-            right_at = side(image_b, len_b, [None, None])
+            readers = [side(images, len(images), [None, None]) for images in sides.values()]
 
             def stacked():
                 for index in range(count):
                     # Cancel слышен на каждом кадре: ProgressBar прерывание не
                     # бросает, он только рисует (см. nodes/_shared.py).
                     raise_if_interrupted()
-                    yield np.concatenate((left_at(index), right_at(index)), axis=0)
+                    frames = [read(index) for read in readers]
+                    yield frames[0] if len(frames) == 1 else np.concatenate(frames, axis=0)
 
             target = cls._temp_target(".mp4")
             write_proxy(

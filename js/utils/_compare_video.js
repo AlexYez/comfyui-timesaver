@@ -151,6 +151,7 @@ export function createVideoCompare(strings = {}) {
     element.append(stage, bar);
 
     let split = 0.5;
+    let single = false;
     let frameW = 0;
     let frameH = 0;
     let looping = false;
@@ -175,17 +176,18 @@ export function createVideoCompare(strings = {}) {
         if (!video.videoWidth || video.readyState < 2) return;
         const w = canvas.width;
         const h = canvas.height;
-        const cut = Math.round(w * split);
         const { x, y, scale } = zoom.view;
         const sourceX = x * frameW;
         const sourceY = y * frameH;
         const sourceW = frameW / scale;
         const sourceH = frameH / scale;
 
-        // The same crop in each half, with the wipe in canvas coordinates.
+        // A single source fills the canvas. In compare mode this draws the upper half.
         ctx.drawImage(video, sourceX, sourceY, sourceW, sourceH, 0, 0, w, h);
+        if (single) return;
 
         // Нижняя половина — сторона B, только справа от шторки.
+        const cut = Math.round(w * split);
         if (cut < w) {
             ctx.save();
             ctx.beginPath();
@@ -231,6 +233,7 @@ export function createVideoCompare(strings = {}) {
 
     let dragging = false;
     stage.addEventListener("pointerdown", (event) => {
+        if (single) return;
         dragging = true;
         stage.setPointerCapture?.(event.pointerId);
         setSplitFromPointer(event);
@@ -239,6 +242,7 @@ export function createVideoCompare(strings = {}) {
         if (dragging) setSplitFromPointer(event);
     });
     const endDrag = (event) => {
+        if (!dragging) return;
         dragging = false;
         stage.releasePointerCapture?.(event.pointerId);
     };
@@ -274,7 +278,7 @@ export function createVideoCompare(strings = {}) {
     video.addEventListener("loadedmetadata", () => {
         // Источник вдвое выше кадра: сверху A, снизу B.
         frameW = video.videoWidth;
-        frameH = Math.floor(video.videoHeight / 2);
+        frameH = single ? video.videoHeight : Math.floor(video.videoHeight / 2);
         layout();
         time.textContent = `00:00 / ${clock(video.duration)}`;
     });
@@ -306,7 +310,13 @@ export function createVideoCompare(strings = {}) {
         /** Кнопка «во весь экран»: обработчик вешает нода, у неё есть оверлей. */
         expandButton: expand,
         /** Показать сложенный файл. */
-        show(url, { labelA, labelB } = {}) {
+        show(url, { labelA, labelB, singleSide } = {}) {
+            single = singleSide === "a" || singleSide === "b";
+            dragging = false;
+            handle.hidden = single;
+            tagA.hidden = single;
+            tagB.hidden = single;
+            stage.style.cursor = single ? "default" : "";
             tagA.textContent = labelA || strings.before || "A";
             tagB.textContent = labelB || strings.after || "B";
             split = 0.5;

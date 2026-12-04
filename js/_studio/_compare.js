@@ -158,6 +158,7 @@ export function createCompare(strings = {}) {
     element.appendChild(box);
 
     let split = 0.5;
+    let activeImages = [before, after];
     const isReady = () => element.classList.contains("is-ready");
     const zoom = bindCompareZoom(box, box, isReady, paintZoom);
 
@@ -195,7 +196,7 @@ export function createCompare(strings = {}) {
     // Размер известен только после загрузки, а область меняется вместе с окном
     // и панелями — поэтому оба повода пересчитать.
     function syncReady() {
-        const ready = [before, after].every((image) =>
+        const ready = activeImages.every((image) =>
             image.complete && image.naturalWidth > 0 && image.naturalHeight > 0);
         element.classList.toggle("is-ready", ready);
         fitBox();
@@ -209,6 +210,11 @@ export function createCompare(strings = {}) {
     resizeWatch?.observe(element);
 
     function paint() {
+        if (activeImages.length === 1) {
+            beforeLayer.style.removeProperty("clip-path");
+            afterLayer.style.removeProperty("clip-path");
+            return;
+        }
         const pct = (split * 100).toFixed(2);
         const rest = (100 - split * 100).toFixed(2);
         // Clip both sides, so transparent B cannot reveal image A underneath.
@@ -233,7 +239,7 @@ export function createCompare(strings = {}) {
     // мышью в два пикселя — работа, которой человек не подписывался.
     let dragging = false;
     element.addEventListener("pointerdown", (event) => {
-        if (event.button !== 0) return;
+        if (event.button !== 0 || activeImages.length === 1) return;
         dragging = true;
         try { element.setPointerCapture(event.pointerId); } catch { /* ничего */ }
         setFromClientX(event.clientX);
@@ -254,17 +260,31 @@ export function createCompare(strings = {}) {
     return {
         element,
         /**
-         * Показать пару. Оба адреса обязаны указывать на одну и ту же сцену —
-         * иначе сравнение бессмысленно.
+         * Показать пару для сравнения или один кадр для просмотра.
          *
          * @param {string} beforeUrl исходник
          * @param {string} afterUrl результат
+         * @param {"a"|"b"} [singleSide] сторона одиночного кадра
          */
-        show(beforeUrl, afterUrl) {
-            if (!beforeUrl || !afterUrl) return false;
+        show(beforeUrl, afterUrl, singleSide) {
+            if ((!beforeUrl && singleSide !== "b") || (!afterUrl && singleSide !== "a")) return false;
             element.classList.remove("is-ready");
-            before.src = beforeUrl;
-            after.src = afterUrl;
+            activeImages = [];
+            for (const [image, url] of [[before, beforeUrl], [after, afterUrl]]) {
+                if (url) {
+                    activeImages.push(image);
+                    image.src = url;
+                } else {
+                    image.removeAttribute("src");
+                }
+            }
+            dragging = false;
+            const single = activeImages.length === 1;
+            beforeLayer.hidden = !beforeUrl;
+            afterLayer.hidden = !afterUrl;
+            handle.hidden = single;
+            tagLayerBefore.hidden = single;
+            tagLayerAfter.hidden = single;
             split = 0.5;
             zoom.reset();
             paintZoom();

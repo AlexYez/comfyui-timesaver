@@ -1992,11 +1992,13 @@
       {
         "index": 0,
         "name": "image_a",
+        "optional": true,
         "type": "Image"
       },
       {
         "index": 1,
         "name": "image_b",
+        "optional": true,
         "type": "Image"
       },
       {
