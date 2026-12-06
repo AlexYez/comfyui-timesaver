@@ -1079,7 +1079,8 @@
     "effective_widget_order": [
       "filename_prefix",
       "format",
-      "mp3_bitrate"
+      "mp3_bitrate",
+      "save_workflow_png"
     ],
     "inputs": [
       {
@@ -1103,6 +1104,13 @@
         "name": "mp3_bitrate",
         "optional": true,
         "type": "Combo"
+      },
+      {
+        "display_name": "Save workflow PNG",
+        "index": 4,
+        "name": "save_workflow_png",
+        "optional": true,
+        "type": "Boolean"
       }
     ],
     "python_file": "nodes/audio/loader/ts_audio_saver.py",
@@ -1115,6 +1123,9 @@
       },
       "mp3_bitrate": {
         "default": "320"
+      },
+      "save_workflow_png": {
+        "default": false
       }
     }
   },
@@ -7982,5 +7993,110 @@
       }
     ],
     "python_file": "nodes/video/ts_video_seam_repair.py"
+  },
+  "TS_YuE2CheckpointLoader": {
+    "api": "v3",
+    "category": "TS/Audio",
+    "class_name": "TS_YuE2CheckpointLoader",
+    "display_name": "TS YuE2 Checkpoint Loader",
+    "effective_widget_order": [
+      "ckpt_name"
+    ],
+    "inputs": [
+      {
+        "index": 0,
+        "name": "ckpt_name",
+        "type": "Combo"
+      }
+    ],
+    "outputs": [
+      {
+        "index": 0,
+        "type": "Model"
+      },
+      {
+        "index": 1,
+        "type": "Clip"
+      },
+      {
+        "index": 2,
+        "type": "Vae"
+      }
+    ],
+    "python_file": "nodes/audio/ts_yue2_checkpoint_loader.py"
+  },
+  "TS_YuE2CoverScore": {
+    "api": "v3",
+    "category": "TS/Audio",
+    "class_name": "TS_YuE2CoverScore",
+    "display_name": "TS YuE2 Cover Score",
+    "effective_widget_order": [
+      "instrumental"
+    ],
+    "inputs": [
+      {
+        "force_input": true,
+        "index": 0,
+        "multiline": true,
+        "name": "style",
+        "type": "String"
+      },
+      {
+        "force_input": true,
+        "index": 1,
+        "multiline": true,
+        "name": "lyrics",
+        "type": "String"
+      },
+      {
+        "index": 2,
+        "name": "audio_encoder",
+        "type": "AudioEncoder"
+      },
+      {
+        "index": 3,
+        "name": "audio",
+        "type": "Audio"
+      },
+      {
+        "display_name": "Instrumental cover",
+        "index": 4,
+        "name": "instrumental",
+        "type": "Boolean"
+      }
+    ],
+    "outputs": [
+      {
+        "display_name": "style",
+        "index": 0,
+        "name": "style",
+        "type": "String"
+      },
+      {
+        "display_name": "lyrics",
+        "index": 1,
+        "name": "lyrics",
+        "type": "String"
+      },
+      {
+        "display_name": "abc",
+        "index": 2,
+        "is_output_list": true,
+        "name": "abc",
+        "type": "String"
+      }
+    ],
+    "python_file": "nodes/audio/ts_yue2_cover_score.py",
+    "widgets": {
+      "instrumental": {
+        "default": false
+      },
+      "lyrics": {
+        "default": ""
+      },
+      "style": {
+        "default": ""
+      }
+    }
   }
 }

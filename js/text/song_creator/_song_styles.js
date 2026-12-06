@@ -5,15 +5,13 @@
  * файлами в `nodes/text/song_presets/` — новая модель добавляется файлом, и
  * фронтенд про неё узнаёт сам, без правки кода здесь.
  *
- * ⚠️ Человеку показывается ПЕРЕВЕДЁННОЕ название стиля, а в поле подставляется
- * английский `prompt`. Это не небрежность локализации: `prompt` — вход модели,
- * она обучалась на этих словах, и «воодушевляющий поп» вместо «uplifting pop»
- * ломает обусловливание, а не переводит его.
+ * Человеку показывается локализованное название, а в поле подставляется
+ * английский `prompt` из пресета модели.
  */
 
 import { api } from "/scripts/api.js";
 
-import { contains } from "./_song_compose.js";
+import { contains, currentStyle, styleLanguage } from "./_song_compose.js";
 
 /** Один запрос на страницу: список стилей одинаков для всех нод. */
 let presetsPromise = null;
@@ -66,12 +64,15 @@ export function pickPreset(presets, name) {
  * @param {object} options
  * @param {(prompt:string, style:object) => void} options.onPick выбран жанр.
  * @param {(prompt:string, vocal:object) => void} options.onPickVocal выбран голос.
+ * @param {() => void} options.onClose закрытие по кнопке панели.
+ * @param {() => void} options.onTabChange синхронизация внешних кнопок.
  * @param {(key:string) => string} options.t переводчик подписей.
  * @param {string} options.lang текущий язык интерфейса.
  * @returns {{element:HTMLElement, setStyles:Function, setVocals:Function,
- *   setActive:Function, focusSearch:Function}}
+ *   setActive:Function, showStyles:Function, showVocals:Function, isShowing:Function,
+ *   focusSearch:Function}}
  */
-export function createStyleLibrary({ onPick, onPickVocal, t, lang }) {
+export function createStyleLibrary({ onPick, onPickVocal, onPickLanguage, onClose, onTabChange, t, lang }) {
     const doc = document;
     const element = doc.createElement("div");
     element.className = "ts-song-lib";
@@ -82,8 +83,7 @@ export function createStyleLibrary({ onPick, onPickVocal, t, lang }) {
     search.placeholder = t("searchStyles");
     search.title = t("searchStylesTip");
 
-    // Две вкладки вместо одного длинного списка: держать тридцать жанров и
-    // два десятка голосов в одной простыне — значит листать её каждый раз.
+    // У стилей и голосов свои группы, но общий поиск.
     const tabs = doc.createElement("div");
     tabs.className = "ts-song-lib__tabs";
     const styleTab = doc.createElement("button");
@@ -96,9 +96,26 @@ export function createStyleLibrary({ onPick, onPickVocal, t, lang }) {
     vocalTab.className = "ts-song-lib__tab";
     vocalTab.textContent = t("tabVocal");
     vocalTab.title = t("tabVocalTip");
-    tabs.append(styleTab, vocalTab);
+    const close = doc.createElement("button");
+    close.type = "button";
+    close.className = "ts-ui-btn ts-ui-btn--ghost ts-song-lib__close";
+    close.textContent = "×";
+    close.title = t("closeLibrary");
+    close.setAttribute("aria-label", t("closeLibrary"));
+    close.addEventListener("click", () => onClose?.());
+    tabs.append(styleTab, vocalTab, close);
 
-    // Пол — переключатель над списком голосов.
+    const filters = doc.createElement("div");
+    filters.className = "ts-song-lib__filters";
+    const direction = doc.createElement("select");
+    const language = doc.createElement("select");
+    for (const [select, title] of [[direction, t("directions")], [language, t("songLanguage")]]) {
+        select.className = "ts-ui-input";
+        select.title = title;
+        select.setAttribute("aria-label", title);
+        filters.appendChild(select);
+    }
+
     const groupRow = doc.createElement("div");
     groupRow.className = "ts-song-lib__groups";
     groupRow.hidden = true;
@@ -111,9 +128,11 @@ export function createStyleLibrary({ onPick, onPickVocal, t, lang }) {
     empty.textContent = t("noStyles");
     empty.hidden = true;
 
-    element.append(tabs, search, groupRow, list, empty);
+    element.append(tabs, search, filters, groupRow, list, empty);
 
     let allStyles = [];
+    let styleGroups = [];
+    let languages = [];
     let allVocals = [];
     let vocalGroups = [];
     let activePrompt = "";
@@ -148,11 +167,18 @@ export function createStyleLibrary({ onPick, onPickVocal, t, lang }) {
         }
     }
 
-    function card(item, onSelect) {
+    function setOptions(select, placeholder, items, selected) {
+        select.replaceChildren(new Option(placeholder, ""));
+        for (const item of items) select.add(new Option(label(item), item.id));
+        select.value = items.some(({ id }) => id === selected) ? selected : "";
+        select.hidden = items.length === 0;
+    }
+
+    function card(item, onSelect, active, category = "") {
         const button = doc.createElement("button");
         button.type = "button";
         button.className = "ts-song-lib__card";
-        if (contains(activePrompt, item.prompt)) button.classList.add("is-active");
+        if (active) button.classList.add("is-active");
         button.title = hint(item) || item.prompt;
 
         const title = doc.createElement("span");
@@ -161,53 +187,80 @@ export function createStyleLibrary({ onPick, onPickVocal, t, lang }) {
 
         const note = doc.createElement("span");
         note.className = "ts-song-lib__hint";
-        note.textContent = hint(item);
+        note.textContent = category ? `${category} · ${hint(item)}` : hint(item);
 
         button.append(title, note);
         button.addEventListener("click", () => onSelect(item));
         return button;
     }
 
-    function render() {
+    function render({ resetScroll = false } = {}) {
+        const scrollTop = resetScroll ? 0 : list.scrollTop;
         const needle = search.value.trim().toLowerCase();
         const vocalMode = tab === "vocal";
         groupRow.hidden = !vocalMode;
+        filters.hidden = vocalMode || (direction.hidden && language.hidden);
         list.textContent = "";
 
+        const voice = allVocals.find((item) => contains(activePrompt, item.prompt));
+        const selected = currentStyle(activePrompt, allStyles, voice?.prompt);
+        const categories = new Map(styleGroups.map((item) => [item.id, label(item)]));
         const source = vocalMode
             ? allVocals.filter((item) => !group || item.group === group)
-            : allStyles;
+            : allStyles.filter((item) => needle || !direction.value || item.group === direction.value);
 
         let shown = 0;
+        let previousCategory;
         for (const item of source) {
             // Ищем и по переводу, и по английскому промпту: человек может
             // помнить «trap», а видеть «Трэп».
-            const haystack = `${label(item)} ${hint(item)} ${item.prompt} ${item.id}`
+            const category = vocalMode ? "" : categories.get(item.group) || "";
+            const haystack = `${label(item)} ${hint(item)} ${item.prompt} ${item.id} ${category}`
                 .toLowerCase();
             if (needle && !haystack.includes(needle)) continue;
+            if (!vocalMode && !needle && !direction.value && category && category !== previousCategory) {
+                const heading = doc.createElement("h4");
+                heading.className = "ts-song-lib__heading";
+                heading.textContent = category;
+                list.appendChild(heading);
+                previousCategory = category;
+            }
             shown += 1;
             list.appendChild(card(item, vocalMode
                 ? (picked) => onPickVocal?.(picked.prompt, picked)
-                : (picked) => onPick?.(picked.prompt, picked)));
+                : (picked) => onPick?.(picked.prompt, picked),
+                vocalMode ? item === voice : item === selected, needle ? category : ""));
         }
         empty.hidden = shown > 0;
+        list.scrollTop = scrollTop;
     }
 
     function selectTab(name) {
+        if (tab !== name) search.value = "";
         tab = name;
         styleTab.classList.toggle("is-active", name === "style");
         vocalTab.classList.toggle("is-active", name === "vocal");
-        render();
+        render({ resetScroll: true });
+        onTabChange?.();
     }
 
     styleTab.addEventListener("click", () => selectTab("style"));
     vocalTab.addEventListener("click", () => selectTab("vocal"));
-    search.addEventListener("input", render);
+    search.addEventListener("input", () => render({ resetScroll: true }));
+    direction.addEventListener("change", () => {
+        search.value = "";
+        render({ resetScroll: true });
+    });
+    language.addEventListener("change", () => onPickLanguage?.(language.value));
 
     return {
         element,
-        setStyles(styles) {
+        setStyles(styles, groups, styleLanguages) {
             allStyles = Array.isArray(styles) ? styles : [];
+            styleGroups = Array.isArray(groups) ? groups : [];
+            languages = Array.isArray(styleLanguages) ? styleLanguages : [];
+            setOptions(direction, t("allDirections"), styleGroups, direction.value);
+            setOptions(language, t("songLanguage"), languages, styleLanguage(activePrompt, languages));
             render();
         },
         setVocals(vocals, groups) {
@@ -225,10 +278,17 @@ export function createStyleLibrary({ onPick, onPickVocal, t, lang }) {
         /** Подсветить карточки, чьи слова сейчас в поле. */
         setActive(prompt) {
             activePrompt = String(prompt || "");
+            language.value = styleLanguage(activePrompt, languages);
             render();
+        },
+        showStyles() {
+            selectTab("style");
         },
         showVocals() {
             selectTab("vocal");
+        },
+        isShowing(name) {
+            return tab === name;
         },
         focusSearch() {
             search.focus();

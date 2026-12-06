@@ -3,7 +3,7 @@
  *
  * ⚠️ Меню приходится делать своим целиком, включая «копировать» и «вставить».
  * Родное меню браузера расширить нечем: добавить в него пункт нельзя никак, а
- * ради одного «сделать ударной» человек не должен терять привычные команды —
+ * ради редактора ударений человек не должен терять привычные команды —
  * поэтому они здесь все.
  *
  * ⚠️ «Вставить» работает через `navigator.clipboard.readText()`, и это
@@ -12,8 +12,11 @@
  * его не дали, пункт честно говорит об этом, а не делает вид, что вставил.
  */
 
-/** Один экземпляр на страницу: два открытых меню — это уже недоразумение. */
+import { markOverlayAbove } from "../../_fullscreen.js";
+
+/** Один экземпляр меню на страницу. */
 let openMenu = null;
+let menuDismiss = null;
 
 function closeOpenMenu() {
     if (!openMenu) return;
@@ -22,6 +25,9 @@ function closeOpenMenu() {
     document.removeEventListener("pointerdown", onDocumentPointerDown, true);
     document.removeEventListener("keydown", onDocumentKeyDown, true);
     window.removeEventListener("blur", closeOpenMenu);
+    const dismiss = menuDismiss;
+    menuDismiss = null;
+    dismiss?.();
 }
 
 function onDocumentPointerDown(event) {
@@ -32,7 +38,10 @@ function onDocumentKeyDown(event) {
     if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
+        const focus = openMenu?.contains(document.activeElement);
+        const previous = openMenu?.returnFocus;
         closeOpenMenu();
+        if (focus) previous?.focus({ preventScroll: true });
     }
 }
 
@@ -44,12 +53,14 @@ function onDocumentKeyDown(event) {
  *   onSelect?:() => void}>} items пункты; `separator: true` рисует черту.
  * @param {string} [scopeClass] класс темы, который надо унаследовать.
  */
-export function showContextMenu(at, items, scopeClass = "ts-ui") {
+export function showContextMenu(at, items, scopeClass = "ts-ui", options = {}) {
     closeOpenMenu();
 
     const menu = document.createElement("div");
     menu.className = `${scopeClass} ts-song-menu`;
     menu.setAttribute("role", "menu");
+    if (options.label) menu.setAttribute("aria-label", options.label);
+    menu.returnFocus = options.returnFocus;
 
     for (const item of items) {
         if (item?.separator) {
@@ -62,6 +73,12 @@ export function showContextMenu(at, items, scopeClass = "ts-ui") {
         button.type = "button";
         button.className = "ts-song-menu__item";
         button.textContent = item.label;
+        if (typeof item.selected === "boolean") {
+            button.setAttribute("role", "menuitemradio");
+            button.setAttribute("aria-checked", String(item.selected));
+        } else {
+            button.setAttribute("role", "menuitem");
+        }
         if (item.hint) button.title = item.hint;
         if (item.disabled) {
             button.disabled = true;
@@ -77,6 +94,7 @@ export function showContextMenu(at, items, scopeClass = "ts-ui") {
     // Рисуем за пределами ноды: внутри виджета меню обрезалось бы переполнением,
     // а на холсте с зумом ещё и масштабировалось бы вместе с нодой.
     document.body.appendChild(menu);
+    const unmark = markOverlayAbove(menu);
 
     // Положение считаем ПОСЛЕ вставки: до неё у меню нет размеров, и у нижнего
     // края экрана оно уезжало за границу.
@@ -87,9 +105,26 @@ export function showContextMenu(at, items, scopeClass = "ts-ui") {
     menu.style.top = `${Math.min(Math.max(4, at.y), maxTop)}px`;
 
     openMenu = menu;
+    menuDismiss = () => {
+        unmark();
+        options.onClose?.();
+    };
     document.addEventListener("pointerdown", onDocumentPointerDown, true);
     document.addEventListener("keydown", onDocumentKeyDown, true);
     window.addEventListener("blur", closeOpenMenu);
+    if (options.focus) {
+        const buttons = Array.from(menu.querySelectorAll("button:not(:disabled)"));
+        (buttons.find((button) => button.getAttribute("aria-checked") === "true") || buttons[0])
+            ?.focus({ preventScroll: true });
+        menu.addEventListener("keydown", (event) => {
+            const index = buttons.indexOf(document.activeElement);
+            const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+            if (!step || !buttons.length) return;
+            event.preventDefault();
+            event.stopPropagation();
+            buttons[(index + step + buttons.length) % buttons.length]?.focus({ preventScroll: true });
+        });
+    }
 }
 
 /** Закрыть меню снаружи — например, когда нода уходит с холста. */

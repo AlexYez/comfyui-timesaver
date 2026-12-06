@@ -4,13 +4,17 @@ The lyrics and the style in one editor, and two ordinary strings on the way out 
 
 **Section tags by button.** `[verse]`, `[chorus]`, `[bridge]` and the rest go in with a click and always land on their own line, which is how the model knows where a part begins. The list comes from the preset, so a model that reads different tags is a data change, not a code change.
 
-**Stress by right-click.** Select a vowel (or just put the caret on it) and choose **Mark stressed**. The letter gets a combining accent — the one dictionaries use and the one a model reads as "the stress is here". Calling it again takes the mark off, and a separate item clears them all. Cyrillic has no precomposed accented letters at all, so by hand this means copying a character out of a character map — that single command is why the whole menu is drawn here, familiar Copy / Cut / Paste / Select all included.
+**Word stress.** Double-click a word, place the caret inside it, or point to it, then use **А́**, **Alt+A** or the context menu. The current spelling is highlighted. **Without stress** clears the accent from that word.
 
-**A style library.** 55 considered presets for YuE 2 — four kinds of blues, ten rock flavours, nine electronic, jazz and big band, hip-hop from old-school to drill, cinematic orchestral, a lullaby and chiptune — searchable, each with a one-line description. The names are translated; **the prompt itself deliberately stays English**, because the model was trained on those words and translating them does not translate the conditioning, it breaks it. A chosen style lands in the field and is yours to edit: a preset is a starting point, not a cage.
+**Final style.** The model receives the text in this field. Write your own description or pick a template from the library and edit it. A new style card replaces the previous description and keeps your selected language and voice.
 
-**The voice is its own choice.** Sex first — female, male or other — then the kinds and shades within it: clear, airy, powerful, husky, whispered, soulful, rap, falsetto, screamed, and under "other" a duet, a choir, gang vocals, vocal chops or no vocals at all. Twenty-six voices in all. A genre brings its usual voice along, but the one you pick **replaces** it rather than adding to it — three choices in a row will not leave three singers in the field. Your own edits survive: if you rewrote that part by hand, the new voice is simply appended.
+**Style and voice library.** Choose a direction or search all directions by name, instrument or tag. The library collapses after you pick a style or voice. You can also close it with **×**, by clicking the active trigger again, by clicking outside, or by pressing **Esc**.
+
+**Language and voice.** Select the song language beside the direction filter. Use the **Vocal** tab to replace the suggested voice, pick a duet or choir, or select an instrumental performance. The template starts with language, genre and voice and then describes instrumentation, feel and tempo.
 
 **Full screen.** For long lyrics: the same fields across the whole window with the style library beside them. The content moves into the overlay and back, so the selection and the undo history survive opening it.
+
+**YuE2 covers.** Enter the lyrics in the editor. SheetSage2 uses the reference excerpt to build the score. [YuE2-RS-FTW author guidance](https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B#best-inference-practices)
 
 Presets are plain JSON in `nodes/text/song_presets/`, one file per model.
 
