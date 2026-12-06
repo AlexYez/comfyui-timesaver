@@ -8,8 +8,8 @@
 
 Нода — тонкая: она ничего не переписывает и не «улучшает», а отдаёт ровно то,
 что человек набрал. Вся работа — в интерфейсе (`js/text/song_creator/`):
-кнопки сегментных тегов, библиотека стилей из пресетов, ударение по правой
-кнопке мыши и полноэкранный режим для длинного текста.
+кнопки сегментных тегов, библиотека стилей из пресетов, выбор ударения для
+слова и полноэкранный режим для длинного текста.
 
 ⚠️ Нода работает и без интерфейса: оба поля — обычные многострочные виджеты.
 Пресет влияет только на то, какие стили и теги показывает интерфейс; на выход
@@ -59,9 +59,8 @@ class TS_SongCreator(IO.ComfyNode):
                 "Write the song and its style in one place, and hand a song model both "
                 "strings it needs.\n"
                 "Section tags go in by button, the style comes from a library of presets, "
-                "and a stressed vowel is one right-click away — which is what Russian "
-                "lyrics need and what no plain text box offers. Open the editor full "
-                "screen when the lyrics get long."
+                "and the stress button offers every vowel of the current word. "
+                "Open the editor full screen when the lyrics get long."
             ),
             inputs=[
                 IO.String.Input(
@@ -72,9 +71,8 @@ class TS_SongCreator(IO.ComfyNode):
                         "The song itself. Section tags such as [verse] and [chorus] tell the "
                         "model where a part starts — the buttons above insert the ones this "
                         "preset's model reads.\n"
-                        "Right-click a vowel to mark it stressed: the mark goes into the text "
-                        "as a combining accent, exactly what a model needs to sing a Russian "
-                        "word the way you mean it."
+                        "Double-click a word, put the caret inside it, or point at it, then use "
+                        "the stress button or Alt+A. Choose a spelling or remove the accent."
                     ),
                 ),
                 IO.String.Input(
@@ -82,10 +80,9 @@ class TS_SongCreator(IO.ComfyNode):
                     multiline=True,
                     default="",
                     tooltip=(
-                        "How it should sound: genre, tempo, voice, instruments, mood. A "
-                        "comma-separated list works best.\n"
-                        "Pick a preset from the library to fill this in, then edit it — the "
-                        "presets are a starting point, not a cage."
+                        "For YuE2, use comma-separated tags: song language, genre, voice, "
+                        "instruments, rhythm and BPM. Pick a direction in the library, then "
+                        "edit the style text as needed."
                     ),
                 ),
                 IO.Combo.Input(

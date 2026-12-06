@@ -104,3 +104,32 @@ export function contains(text, fragment) {
     if (!needle) return false;
     return findRun(tidy(text).split(SEP).filter(Boolean), needle.split(SEP)) >= 0;
 }
+
+export function styleWithVoice(style, voice) {
+    const [genre, ...details] = tidy(style).split(SEP);
+    return [genre, tidy(voice), ...details].filter(Boolean).join(SEP);
+}
+
+export function currentStyle(text, styles, voice) {
+    const withoutVoice = voice ? replaceSegment(text, voice, "") : text;
+    return styles.find((style) => contains(withoutVoice, style.prompt));
+}
+
+export function swapLibraryStyle(text, oldStyle, newStyle, oldVoice, newVoice) {
+    const next = styleWithVoice(newStyle, newVoice);
+    const previous = styleWithVoice(oldStyle, oldVoice);
+    if (oldStyle && contains(text, previous)) return replaceSegment(text, previous, next);
+    const withoutVoice = oldVoice ? replaceSegment(text, oldVoice, "") : text;
+    return replaceSegment(withoutVoice, oldStyle, next);
+}
+
+export function styleLanguage(text, languages) {
+    const tags = tidy(text).toLowerCase().split(SEP);
+    return languages.find((language) => tags.includes(language.id.toLowerCase()))?.id || "";
+}
+
+export function setStyleLanguage(text, language, languages) {
+    const known = new Set(languages.map(({ id }) => id.toLowerCase()));
+    const other = tidy(text).split(SEP).filter((tag) => tag && !known.has(tag.toLowerCase()));
+    return [language, ...other].filter(Boolean).join(SEP);
+}

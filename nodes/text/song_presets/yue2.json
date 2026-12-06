@@ -2,7 +2,7 @@
   "name": "YuE 2",
   "order": 10,
   "model": "YuE-2 — song generation (lyrics + style prompt)",
-  "notes": "Style prompts are comma-separated descriptor lists: genre first, then tempo, instruments, mood and production. Vocals are a SEPARATE list and deliberately so — the voice is the one thing a person changes independently of the genre, and a genre prompt that already said 'female vocal' fought with a male voice picked next to it. Each style names the vocal it was written around ('vocal'), and that one is offered first. Section tags below are the ones YuE reads out of the lyrics to know where a part starts.",
+  "notes": "YuE2 RS FTW style: comma-separated English descriptors. Start with the song language when known, then the primary genre, voice, instrumentation, rhythm and BPM. Keep mood and production specific. Voice and language are independently selectable in the library. Lyrics section tags stay in English.",
   "tags": [
     {
       "tag": "[intro]",
@@ -216,6 +216,19 @@
         "ru": "Наложенные гармонии — широкий припев."
       },
       "prompt": "layered female vocal harmonies, stacked chorus, wide doubling"
+    },
+    {
+      "id": "female-slavic-folk",
+      "group": "female",
+      "name": {
+        "en": "Slavic folk alto",
+        "ru": "Славянский народный альт"
+      },
+      "hint": {
+        "en": "Low lead, open-throated folk phrasing with short opening chants.",
+        "ru": "Низкий открытый голос, народная манера и короткие распевы во вступлении."
+      },
+      "prompt": "female alto folk vocal, Slavic folk phrasing, opening chants"
     },
     {
       "id": "female-opera",
@@ -452,6 +465,206 @@
       "prompt": "instrumental, no vocals"
     }
   ],
+  "style_groups": [
+    {
+      "id": "pop",
+      "name": {
+        "en": "Pop & ballads",
+        "ru": "Поп и баллады"
+      }
+    },
+    {
+      "id": "rock",
+      "name": {
+        "en": "Rock & alternative",
+        "ru": "Рок и альтернатива"
+      }
+    },
+    {
+      "id": "metal",
+      "name": {
+        "en": "Metal & heavy rock",
+        "ru": "Метал и тяжёлый рок"
+      }
+    },
+    {
+      "id": "hiphop",
+      "name": {
+        "en": "Hip-hop & beats",
+        "ru": "Хип-хоп и биты"
+      }
+    },
+    {
+      "id": "soul",
+      "name": {
+        "en": "Soul, R&B & funk",
+        "ru": "Соул, R&B и фанк"
+      }
+    },
+    {
+      "id": "club",
+      "name": {
+        "en": "Club & dance",
+        "ru": "Клубная и танцевальная"
+      }
+    },
+    {
+      "id": "electronic",
+      "name": {
+        "en": "Synths & downtempo",
+        "ru": "Синтезаторы и даунтемпо"
+      }
+    },
+    {
+      "id": "jazz",
+      "name": {
+        "en": "Jazz & bossa nova",
+        "ru": "Джаз и босанова"
+      }
+    },
+    {
+      "id": "blues",
+      "name": {
+        "en": "Blues",
+        "ru": "Блюз"
+      }
+    },
+    {
+      "id": "folk",
+      "name": {
+        "en": "Folk, country & acoustic",
+        "ru": "Фолк, кантри и акустика"
+      }
+    },
+    {
+      "id": "world",
+      "name": {
+        "en": "Regional & fusion",
+        "ru": "Музыка мира и фьюжн"
+      }
+    },
+    {
+      "id": "cinematic",
+      "name": {
+        "en": "Cinematic & instrumental",
+        "ru": "Саундтреки и инструментал"
+      }
+    }
+  ],
+  "style_languages": [
+    {
+      "id": "Russian",
+      "name": {
+        "en": "Russian",
+        "ru": "Русский"
+      }
+    },
+    {
+      "id": "English",
+      "name": {
+        "en": "English",
+        "ru": "Английский"
+      }
+    },
+    {
+      "id": "American English",
+      "name": {
+        "en": "American English",
+        "ru": "Американский английский"
+      }
+    },
+    {
+      "id": "British English",
+      "name": {
+        "en": "British English",
+        "ru": "Британский английский"
+      }
+    },
+    {
+      "id": "Ukrainian",
+      "name": {
+        "en": "Ukrainian",
+        "ru": "Украинский"
+      }
+    },
+    {
+      "id": "French",
+      "name": {
+        "en": "French",
+        "ru": "Французский"
+      }
+    },
+    {
+      "id": "Italian",
+      "name": {
+        "en": "Italian",
+        "ru": "Итальянский"
+      }
+    },
+    {
+      "id": "Greek",
+      "name": {
+        "en": "Greek",
+        "ru": "Греческий"
+      }
+    },
+    {
+      "id": "Japanese",
+      "name": {
+        "en": "Japanese",
+        "ru": "Японский"
+      }
+    },
+    {
+      "id": "Mandarin Chinese",
+      "name": {
+        "en": "Mandarin Chinese",
+        "ru": "Китайский (мандарин)"
+      }
+    },
+    {
+      "id": "European Portuguese",
+      "name": {
+        "en": "European Portuguese",
+        "ru": "Европейский португальский"
+      }
+    },
+    {
+      "id": "Brazilian Portuguese",
+      "name": {
+        "en": "Brazilian Portuguese",
+        "ru": "Бразильский португальский"
+      }
+    },
+    {
+      "id": "Spanish",
+      "name": {
+        "en": "Spanish",
+        "ru": "Испанский"
+      }
+    },
+    {
+      "id": "German",
+      "name": {
+        "en": "German",
+        "ru": "Немецкий"
+      }
+    },
+    {
+      "id": "Korean",
+      "name": {
+        "en": "Korean",
+        "ru": "Корейский"
+      }
+    },
+    {
+      "id": "Hebrew",
+      "name": {
+        "en": "Hebrew",
+        "ru": "Иврит"
+      }
+    }
+  ],
   "styles": [
     {
       "id": "pop-uplifting",
@@ -465,21 +678,7 @@
         "en": "Bright radio pop with a big, open chorus.",
         "ru": "Светлый радийный поп с широким открытым припевом."
       },
-      "prompt": "pop, uplifting, 118 BPM, bright synth pads, piano chords, punchy kick, wide chorus, polished radio mix"
-    },
-    {
-      "id": "pop-dance",
-      "group": "pop",
-      "vocal": "female-powerful",
-      "name": {
-        "en": "Dance Pop",
-        "ru": "Танцевальный поп"
-      },
-      "hint": {
-        "en": "Four-on-the-floor club pop built for the chorus drop.",
-        "ru": "Клубный поп на ровной бочке, всё ведёт к припеву."
-      },
-      "prompt": "dance pop, energetic, 126 BPM, four on the floor drums, sidechained synth stabs, rising pre-chorus, wide stereo chorus, club-ready mix"
+      "prompt": "pop, uplifting, bright synth pads, piano chords, punchy kick, wide chorus, polished radio mix, 118 BPM"
     },
     {
       "id": "pop-synth-80s",
@@ -493,7 +692,7 @@
         "en": "Analog synths, gated drums, neon nostalgia.",
         "ru": "Аналоговые синты, гейтированные барабаны, неоновая ностальгия."
       },
-      "prompt": "synth-pop, retro 1980s, 112 BPM, analog synth bass, gated reverb snare, shimmering arpeggios, neon nostalgic mood, tape saturation"
+      "prompt": "synth-pop, retro 1980s, analog synth bass, gated reverb snare, shimmering arpeggios, neon nostalgic mood, tape saturation, 112 BPM"
     },
     {
       "id": "pop-indie",
@@ -507,7 +706,7 @@
         "en": "Jangly guitars, room drums, warm and unhurried.",
         "ru": "Звонкие гитары, живые барабаны, тёплая неспешность."
       },
-      "prompt": "indie pop, warm, 104 BPM, jangly clean guitars, live room drums, bass groove, tambourine, airy reverb, intimate lo-fi polish"
+      "prompt": "indie pop, warm, jangly clean guitars, live room drums, bass groove, tambourine, airy reverb, intimate lo-fi polish, 104 BPM"
     },
     {
       "id": "pop-kpop",
@@ -521,11 +720,11 @@
         "en": "Sharp switches, maximal production.",
         "ru": "Резкие переключения, плотный продакшн."
       },
-      "prompt": "k-pop, high energy, 128 BPM, brass stabs, trap hi-hats, EDM chorus drop, sharp section switches, dense polished production"
+      "prompt": "k-pop, high energy, brass stabs, trap hi-hats, EDM chorus drop, sharp section switches, dense polished production, 128 BPM"
     },
     {
       "id": "pop-power-ballad",
-      "group": "ballad",
+      "group": "pop",
       "vocal": "female-powerful",
       "name": {
         "en": "Power Ballad",
@@ -535,7 +734,63 @@
         "en": "Piano opening that grows into a full-band climax.",
         "ru": "Фортепиано в начале, полный состав в кульминации."
       },
-      "prompt": "power ballad, emotional, 72 BPM, grand piano intro, swelling strings, slow build, huge final chorus with drums and electric guitar, cinematic dynamics"
+      "prompt": "power ballad, emotional, grand piano intro, swelling strings, slow build, huge final chorus with drums and electric guitar, cinematic dynamics, 72 BPM"
+    },
+    {
+      "id": "pop-city",
+      "group": "pop",
+      "name": {
+        "en": "City pop",
+        "ru": "Японский сити-поп"
+      },
+      "hint": {
+        "en": "Funky bass, bright brass and coastal-night synths.",
+        "ru": "Фанковый бас, яркие духовые и мерцание ночного города."
+      },
+      "vocal": "female-clear",
+      "prompt": "city pop, syncopated slap bass, clean rhythm guitar, electric piano, bright brass, warm 1980s stereo mix, 112 BPM"
+    },
+    {
+      "id": "pop-jpop-anime",
+      "group": "pop",
+      "name": {
+        "en": "Anime opening pop rock",
+        "ru": "Джей-поп для опенинга"
+      },
+      "hint": {
+        "en": "Fast live drums and a soaring hook.",
+        "ru": "Быстрые живые барабаны и взлетающий припев."
+      },
+      "vocal": "female-powerful",
+      "prompt": "j-pop, pop rock, bright electric guitar, running bassline, live drums, rising string lines, soaring chorus, 162 BPM"
+    },
+    {
+      "id": "pop-chanson",
+      "group": "pop",
+      "name": {
+        "en": "Chanson waltz",
+        "ru": "Шансон-вальс"
+      },
+      "hint": {
+        "en": "Accordion and brushes in a small room.",
+        "ru": "Аккордеон и щётки в камерном звуке."
+      },
+      "vocal": "male-croon",
+      "prompt": "French chanson, accordion, upright bass, brushed drums, small room, intimate waltz in 3/4, 88 BPM"
+    },
+    {
+      "id": "pop-opera",
+      "group": "pop",
+      "name": {
+        "en": "Pop opera",
+        "ru": "Оперный поп"
+      },
+      "hint": {
+        "en": "Orchestra and a slow dramatic build.",
+        "ru": "Оркестр и постепенное драматическое нарастание."
+      },
+      "vocal": "female-opera",
+      "prompt": "pop opera, orchestral pop, grand piano, legato strings, horns, dramatic crescendo, concert hall reverb, 76 BPM"
     },
     {
       "id": "rock-anthem",
@@ -549,7 +804,7 @@
         "en": "Stadium-sized chorus with crowd-ready hooks.",
         "ru": "Стадионный припев, который поют хором."
       },
-      "prompt": "rock anthem, stadium, 132 BPM, distorted power chords, driving drums, guitar solo, big live room sound"
+      "prompt": "rock anthem, stadium, distorted power chords, driving drums, guitar solo, big live room sound, 132 BPM"
     },
     {
       "id": "rock-indie",
@@ -563,7 +818,7 @@
         "en": "Guitar band, tight rhythm section, no gloss.",
         "ru": "Гитарная группа, плотная ритм-секция, без глянца."
       },
-      "prompt": "indie rock, driving, 120 BPM, overdriven guitars, melodic bassline, tight drums, hand claps, raw energetic mix"
+      "prompt": "indie rock, driving, overdriven guitars, melodic bassline, tight drums, hand claps, raw energetic mix, 120 BPM"
     },
     {
       "id": "rock-punk",
@@ -577,7 +832,7 @@
         "en": "Fast, loud, three chords and a singalong.",
         "ru": "Быстро, громко, три аккорда и хором."
       },
-      "prompt": "punk rock, fast aggressive, 176 BPM, buzzsaw guitars, pounding eighth-note drums, short hooks, raw garage production"
+      "prompt": "punk rock, fast aggressive, buzzsaw guitars, pounding eighth-note drums, short hooks, raw garage production, 176 BPM"
     },
     {
       "id": "rock-grunge",
@@ -591,21 +846,7 @@
         "en": "Quiet verse, loud chorus, dirty guitar tone.",
         "ru": "Тихий куплет, громкий припев, грязный гитарный звук."
       },
-      "prompt": "grunge, 1990s, 96 BPM, dynamic quiet verse loud chorus, fuzzy detuned guitars, heavy bass, loose drums, dark brooding mood"
-    },
-    {
-      "id": "rock-metalcore",
-      "group": "rock",
-      "vocal": "male-scream",
-      "name": {
-        "en": "Metalcore",
-        "ru": "Металкор"
-      },
-      "hint": {
-        "en": "Down-tuned riffs, double kick, a breakdown.",
-        "ru": "Пониженный строй, двойная бочка, брейкдаун."
-      },
-      "prompt": "metalcore, aggressive, 160 BPM, down-tuned palm-muted riffs, double kick drums, breakdown, modern heavy production"
+      "prompt": "grunge, 1990s, dynamic quiet verse loud chorus, fuzzy detuned guitars, heavy bass, loose drums, dark brooding mood, 96 BPM"
     },
     {
       "id": "rock-classic70s",
@@ -619,7 +860,7 @@
         "en": "Two guitars, hammond, analog tape.",
         "ru": "Две гитары, орган и аналоговая плёнка."
       },
-      "prompt": "classic rock, 1970s, 118 BPM, twin overdriven guitars, hammond organ, punchy analog drums, tape saturation, warm live mix"
+      "prompt": "classic rock, 1970s, twin overdriven guitars, hammond organ, punchy analog drums, tape saturation, warm live mix, 118 BPM"
     },
     {
       "id": "rock-alternative",
@@ -633,7 +874,7 @@
         "en": "Loud-quiet dynamics, big open chords.",
         "ru": "Игра громкого и тихого, широкие аккорды."
       },
-      "prompt": "alternative rock, 126 BPM, chorused clean verses, distorted open chords in the chorus, melodic bass, dynamic drums, 1990s production"
+      "prompt": "alternative rock, chorused clean verses, distorted open chords in the chorus, melodic bass, dynamic drums, 1990s production, 126 BPM"
     },
     {
       "id": "rock-poppunk",
@@ -647,7 +888,7 @@
         "en": "Fast, bright, chorus you shout in a car.",
         "ru": "Быстро, звонко, припев орут в машине."
       },
-      "prompt": "pop-punk, 168 BPM, bright power chords, octave guitar leads, fast snare backbeat, energetic bass, polished but raw mix"
+      "prompt": "pop-punk, bright power chords, octave guitar leads, fast snare backbeat, energetic bass, polished but raw mix, 168 BPM"
     },
     {
       "id": "rock-prog",
@@ -661,7 +902,7 @@
         "en": "Odd metres, long sections, keyboards.",
         "ru": "Нечётные размеры, длинные части, клавиши."
       },
-      "prompt": "progressive rock, 132 BPM, shifting odd time signatures, moog and mellotron layers, technical bass runs, dynamic multi-part arrangement, spacious analog mix"
+      "prompt": "progressive rock, shifting odd time signatures, moog and mellotron layers, technical bass runs, dynamic multi-part arrangement, spacious analog mix, 132 BPM"
     },
     {
       "id": "postpunk-dark",
@@ -675,7 +916,63 @@
         "en": "Cold, minor, driving — built for heavy words.",
         "ru": "Холодно, минорно, на пульсе — под тяжёлый текст."
       },
-      "prompt": "dark post-punk, 140 BPM, chorused bass leading the song, chiming tremolo guitar, motorik drums, cold minor key, reverb-soaked mix"
+      "prompt": "dark post-punk, chorused bass leading the song, chiming tremolo guitar, motorik drums, cold minor key, reverb-soaked mix, 140 BPM"
+    },
+    {
+      "id": "rock-britpop",
+      "group": "rock",
+      "name": {
+        "en": "Britpop",
+        "ru": "Брит-поп"
+      },
+      "hint": {
+        "en": "Chiming guitars and a loose band groove.",
+        "ru": "Звонкие гитары и свободная игра группы."
+      },
+      "vocal": "male-clear",
+      "prompt": "britpop, chiming electric guitars, melodic bass, live drums, singalong chorus, warm live band mix, 116 BPM"
+    },
+    {
+      "id": "rock-shoegaze",
+      "group": "rock",
+      "name": {
+        "en": "Shoegaze",
+        "ru": "Шугейз"
+      },
+      "hint": {
+        "en": "Soft focus, fuzzy guitars and broad reverb.",
+        "ru": "Мягкие контуры, гитарный шум и широкий ревербератор."
+      },
+      "vocal": "female-airy",
+      "prompt": "shoegaze, fuzzy layered electric guitars, gliding bass, steady drums, dense reverb, dreamy wash, 104 BPM"
+    },
+    {
+      "id": "rock-ballad",
+      "group": "rock",
+      "name": {
+        "en": "Rock ballad",
+        "ru": "Рок-баллада"
+      },
+      "hint": {
+        "en": "Clean guitar grows into a wide full-band chorus.",
+        "ru": "От чистой гитары к полному звучанию группы в припеве."
+      },
+      "vocal": "male-powerful",
+      "prompt": "rock ballad, clean electric guitar arpeggios, piano, melodic bass, live drums, distorted guitar in the chorus, slow build, 78 BPM"
+    },
+    {
+      "id": "rock-metalcore",
+      "group": "metal",
+      "vocal": "male-scream",
+      "name": {
+        "en": "Metalcore",
+        "ru": "Металкор"
+      },
+      "hint": {
+        "en": "Down-tuned riffs, double kick, a breakdown.",
+        "ru": "Пониженный строй, двойная бочка, брейкдаун."
+      },
+      "prompt": "metalcore, aggressive, down-tuned palm-muted riffs, double kick drums, breakdown, modern heavy production, 160 BPM"
     },
     {
       "id": "metal-heavy",
@@ -689,7 +986,63 @@
         "en": "Galloping riffs, twin leads, double kick.",
         "ru": "Галопирующие риффы, парные соло, двойная бочка."
       },
-      "prompt": "heavy metal, 150 BPM, galloping palm-muted riffs, twin harmonised guitar leads, double kick drums, driving bass, big arena production"
+      "prompt": "heavy metal, galloping palm-muted riffs, twin harmonised guitar leads, double kick drums, driving bass, big arena production, 150 BPM"
+    },
+    {
+      "id": "metal-industrial",
+      "group": "metal",
+      "name": {
+        "en": "Industrial metal",
+        "ru": "Индастриал-метал"
+      },
+      "hint": {
+        "en": "Mechanical percussion and a dark synth bass.",
+        "ru": "Механическая перкуссия и мрачный синтезаторный бас."
+      },
+      "vocal": "male-raspy",
+      "prompt": "industrial metal, down-tuned guitar riffs, mechanical drum loops, distorted synth bass, metallic percussion, dark mechanical groove, 122 BPM"
+    },
+    {
+      "id": "metal-thrash",
+      "group": "metal",
+      "name": {
+        "en": "Thrash metal",
+        "ru": "Трэш-метал"
+      },
+      "hint": {
+        "en": "Fast muted riffs and hard double kicks.",
+        "ru": "Быстрые приглушённые риффы и двойная бочка."
+      },
+      "vocal": "male-shout",
+      "prompt": "thrash metal, fast palm-muted guitar riffs, double kick drums, aggressive snare, fast guitar solo, raw band mix, 182 BPM"
+    },
+    {
+      "id": "metal-progressive",
+      "group": "metal",
+      "name": {
+        "en": "Progressive metal",
+        "ru": "Прогрессив-метал"
+      },
+      "hint": {
+        "en": "Syncopated riffs and changing meters.",
+        "ru": "Синкопированные риффы и смена размера."
+      },
+      "vocal": "male-powerful",
+      "prompt": "progressive metal, syncopated low guitar riffs, technical bass, shifting meters, layered synth pads, clean and distorted guitars, 136 BPM"
+    },
+    {
+      "id": "metal-doom",
+      "group": "metal",
+      "name": {
+        "en": "Doom metal",
+        "ru": "Дум-метал"
+      },
+      "hint": {
+        "en": "Slow fuzz riffs with deep ringing drums.",
+        "ru": "Медленный гитарный фузз и гулкие барабаны."
+      },
+      "vocal": "male-deep",
+      "prompt": "doom metal, low fuzz guitar, sustained bass, slow heavy drums, minor key drone, thick room reverb, 64 BPM"
     },
     {
       "id": "hiphop-boombap",
@@ -703,7 +1056,7 @@
         "en": "Dusty sampled loop, hard drums, classic feel.",
         "ru": "Пыльный сэмпл-луп, жёсткие барабаны, классика."
       },
-      "prompt": "boom bap hip-hop, 90 BPM, dusty vinyl sample loop, hard snare, upright bass, turntable scratches, 1990s east coast production"
+      "prompt": "boom bap hip-hop, dusty vinyl sample loop, hard snare, upright bass, turntable scratches, 1990s east coast production, 90 BPM"
     },
     {
       "id": "hiphop-trap",
@@ -717,7 +1070,7 @@
         "en": "808 bass, rolling hats, sparse and dark.",
         "ru": "808-й бас, раскатистые хэты, темно и просторно."
       },
-      "prompt": "trap, 140 BPM half-time feel, booming 808 bass, rolling hi-hats, dark piano melody, sparse arrangement, modern loud mix"
+      "prompt": "trap, booming 808 bass, rolling hi-hats, dark piano melody, sparse arrangement, modern loud mix, 140 BPM half-time feel"
     },
     {
       "id": "hiphop-lofi",
@@ -731,21 +1084,7 @@
         "en": "Soft, hazy and slow — study-session mood.",
         "ru": "Мягко, туманно и медленно — настроение для работы."
       },
-      "prompt": "lo-fi hip-hop, relaxed, 82 BPM, mellow jazz piano chords, dusty drum loop, warm vinyl crackle, muted bass, hazy nostalgic mood"
-    },
-    {
-      "id": "hiphop-phonk",
-      "group": "hiphop",
-      "vocal": "chops",
-      "name": {
-        "en": "Phonk",
-        "ru": "Фонк"
-      },
-      "hint": {
-        "en": "Distorted cowbell, night drive.",
-        "ru": "Перегруженный каубелл, ночная трасса."
-      },
-      "prompt": "phonk, dark aggressive, 130 BPM, distorted cowbell melody, heavy 808 bass, memphis samples, tape distortion, night drive mood"
+      "prompt": "lo-fi hip-hop, relaxed, mellow jazz piano chords, dusty drum loop, warm vinyl crackle, muted bass, hazy nostalgic mood, 82 BPM"
     },
     {
       "id": "hiphop-drill",
@@ -759,7 +1098,7 @@
         "en": "Sliding 808s and skittering hats.",
         "ru": "Скользящие 808-е и рассыпающиеся хэты."
       },
-      "prompt": "drill, 142 BPM, sliding 808 bass, skittering triplet hi-hats, dark sparse piano, menacing mood, modern loud mix"
+      "prompt": "drill, sliding 808 bass, skittering triplet hi-hats, dark sparse piano, menacing mood, modern loud mix, 142 BPM"
     },
     {
       "id": "hiphop-oldschool",
@@ -773,7 +1112,35 @@
         "en": "Drum machine, funk breaks, block party.",
         "ru": "Драм-машина, фанковые брейки, дворовая вечеринка."
       },
-      "prompt": "old-school hip-hop, 104 BPM, TR-808 drum machine, funk guitar and horn samples, simple bassline, block party energy, dry 1980s mix"
+      "prompt": "old-school hip-hop, TR-808 drum machine, funk guitar and horn samples, simple bassline, block party energy, dry 1980s mix, 104 BPM"
+    },
+    {
+      "id": "hiphop-jazz",
+      "group": "hiphop",
+      "name": {
+        "en": "Jazz hip-hop groove",
+        "ru": "Джазовый хип-хоп"
+      },
+      "hint": {
+        "en": "Upright bass and a mellow drum break.",
+        "ru": "Контрабас и мягкий барабанный брейк."
+      },
+      "vocal": "male-rap",
+      "prompt": "jazz hip-hop, upright bass, rhodes chords, jazz drum break, muted trumpet sample, warm dusty mix, 92 BPM"
+    },
+    {
+      "id": "hiphop-cloud",
+      "group": "hiphop",
+      "name": {
+        "en": "Cloud hip-hop",
+        "ru": "Клауд-хип-хоп"
+      },
+      "hint": {
+        "en": "Hazy pads above sparse 808s.",
+        "ru": "Туманные пэды над разреженным 808-м басом."
+      },
+      "vocal": "male-rap-melodic",
+      "prompt": "cloud hip-hop, hazy synth pads, sparse 808 bass, slow trap drums, washed-out keys, spacious nocturnal mix, 128 BPM"
     },
     {
       "id": "rnb-smooth",
@@ -787,7 +1154,7 @@
         "en": "Laid-back groove, late-night mood.",
         "ru": "Расслабленный грув, ночное настроение."
       },
-      "prompt": "smooth r&b, sensual, 88 BPM, electric piano, finger-snapped groove, warm sub bass, lush background harmonies, late-night mood"
+      "prompt": "smooth r&b, sensual, electric piano, finger-snapped groove, warm sub bass, lush background harmonies, late-night mood, 88 BPM"
     },
     {
       "id": "soul-neo",
@@ -801,7 +1168,7 @@
         "en": "Live band, jazzy chords, human timing.",
         "ru": "Живой состав, джазовые аккорды, человеческий тайминг."
       },
-      "prompt": "neo-soul, warm organic, 84 BPM, rhodes electric piano, jazzy extended chords, live drums with loose swing, fretless bass, horn section, analog warmth"
+      "prompt": "neo-soul, warm organic, rhodes electric piano, jazzy extended chords, live drums with loose swing, fretless bass, horn section, analog warmth, 84 BPM"
     },
     {
       "id": "gospel-choir",
@@ -815,11 +1182,11 @@
         "en": "Organ, hand claps, a building modulation.",
         "ru": "Орган, хлопки, модуляция к финалу."
       },
-      "prompt": "gospel, uplifting spiritual, 76 BPM, hammond organ, gospel piano, hand claps, building modulation, joyful climax"
+      "prompt": "gospel, uplifting spiritual, hammond organ, gospel piano, hand claps, building modulation, joyful climax, 76 BPM"
     },
     {
       "id": "funk-classic",
-      "group": "groove",
+      "group": "soul",
       "vocal": "male-powerful",
       "name": {
         "en": "Funk",
@@ -829,11 +1196,81 @@
         "en": "Slap bass, tight horns, everything on the one.",
         "ru": "Слэп-бас, плотная духовая секция, всё на первую долю."
       },
-      "prompt": "funk, groovy, 108 BPM, slap bass, wah clavinet, tight horn section stabs, syncopated drums, cowbell, live band energy"
+      "prompt": "funk, groovy, slap bass, wah clavinet, tight horn section stabs, syncopated drums, cowbell, live band energy, 108 BPM"
+    },
+    {
+      "id": "soul-motown",
+      "group": "soul",
+      "name": {
+        "en": "Motown soul",
+        "ru": "Соул в духе Motown"
+      },
+      "hint": {
+        "en": "Tambourine, piano and a tight bass groove.",
+        "ru": "Тамбурин, фортепиано и упругий бас."
+      },
+      "vocal": "female-soul",
+      "prompt": "1960s soul, tambourine, melodic electric bass, piano chords, tight live drums, brass accents, warm mono mix, 110 BPM"
+    },
+    {
+      "id": "soul-groove",
+      "group": "soul",
+      "name": {
+        "en": "Modern funk",
+        "ru": "Современный фанк"
+      },
+      "hint": {
+        "en": "Dry guitar chops and a punchy bass line.",
+        "ru": "Сухая ритм-гитара и плотный бас."
+      },
+      "vocal": "male-soul",
+      "prompt": "modern funk, syncopated guitar chops, slap bass, clavinet, tight acoustic drums, dry groove, 108 BPM"
+    },
+    {
+      "id": "soul-alternative-rnb",
+      "group": "soul",
+      "name": {
+        "en": "Alternative R&B",
+        "ru": "Альтернативный R&B"
+      },
+      "hint": {
+        "en": "Sparse kick, detuned keys and a quiet pocket.",
+        "ru": "Редкая бочка, расстроенные клавиши и сдержанный грув."
+      },
+      "vocal": "female-airy",
+      "prompt": "alternative r&b, detuned electric piano, warm sub bass, sparse drum machine, soft synth textures, intimate late-night mix, 80 BPM"
+    },
+    {
+      "id": "pop-dance",
+      "group": "club",
+      "vocal": "female-powerful",
+      "name": {
+        "en": "Dance Pop",
+        "ru": "Танцевальный поп"
+      },
+      "hint": {
+        "en": "Four-on-the-floor club pop built for the chorus drop.",
+        "ru": "Клубный поп на ровной бочке, всё ведёт к припеву."
+      },
+      "prompt": "dance pop, energetic, four on the floor drums, sidechained synth stabs, rising pre-chorus, wide stereo chorus, club-ready mix, 126 BPM"
+    },
+    {
+      "id": "hiphop-phonk",
+      "group": "club",
+      "vocal": "chops",
+      "name": {
+        "en": "Phonk",
+        "ru": "Фонк"
+      },
+      "hint": {
+        "en": "Distorted cowbell, night drive.",
+        "ru": "Перегруженный каубелл, ночная трасса."
+      },
+      "prompt": "phonk, dark aggressive, distorted cowbell melody, heavy 808 bass, memphis samples, tape distortion, night drive mood, 130 BPM"
     },
     {
       "id": "disco-classic",
-      "group": "groove",
+      "group": "club",
       "vocal": "female-layered",
       "name": {
         "en": "Disco",
@@ -843,11 +1280,11 @@
         "en": "Strings, four-on-the-floor and a mirror ball.",
         "ru": "Струнные, ровная бочка и зеркальный шар."
       },
-      "prompt": "disco, 1970s, 120 BPM, string section, octave bassline, four on the floor drums, open hi-hats, rhythm guitar chops, mirror ball euphoria"
+      "prompt": "disco, 1970s, string section, octave bassline, four on the floor drums, open hi-hats, rhythm guitar chops, mirror ball euphoria, 120 BPM"
     },
     {
       "id": "house-classic",
-      "group": "electronic",
+      "group": "club",
       "vocal": "female-soul",
       "name": {
         "en": "House",
@@ -857,11 +1294,11 @@
         "en": "Warm club groove with a vocal hook.",
         "ru": "Тёплый клубный грув с вокальным хуком."
       },
-      "prompt": "house, club, 124 BPM, four on the floor kick, warm analog bassline, piano stabs, filtered build, open hats, danceable groove"
+      "prompt": "house, club, four on the floor kick, warm analog bassline, piano stabs, filtered build, open hats, danceable groove, 124 BPM"
     },
     {
       "id": "house-deep",
-      "group": "electronic",
+      "group": "club",
       "vocal": "female-airy",
       "name": {
         "en": "Deep House",
@@ -871,11 +1308,11 @@
         "en": "Subdued, hypnotic, late-night rooftop.",
         "ru": "Сдержанно, гипнотично, крыша под утро."
       },
-      "prompt": "deep house, hypnotic, 120 BPM, deep sub bass, muted chord stabs, brushed hi-hats, spacious reverb, restrained arrangement, late night mood"
+      "prompt": "deep house, hypnotic, deep sub bass, muted chord stabs, brushed hi-hats, spacious reverb, restrained arrangement, late night mood, 120 BPM"
     },
     {
       "id": "techno",
-      "group": "electronic",
+      "group": "club",
       "vocal": "chops",
       "name": {
         "en": "Techno",
@@ -885,11 +1322,11 @@
         "en": "Relentless machine groove, industrial edge.",
         "ru": "Неумолимый машинный грув, индустриальный характер."
       },
-      "prompt": "techno, driving industrial, 138 BPM, relentless kick, metallic percussion loops, acid synth line, long filtered builds, dark warehouse atmosphere"
+      "prompt": "techno, driving industrial, relentless kick, metallic percussion loops, acid synth line, long filtered builds, dark warehouse atmosphere, 138 BPM"
     },
     {
       "id": "trance-uplifting",
-      "group": "electronic",
+      "group": "club",
       "vocal": "female-airy",
       "name": {
         "en": "Trance",
@@ -899,11 +1336,11 @@
         "en": "Long build, huge breakdown, soaring lead.",
         "ru": "Долгий разгон, огромный брейкдаун, парящий лид."
       },
-      "prompt": "uplifting trance, euphoric, 138 BPM, supersaw lead, rolling bassline, long emotional breakdown, gated pads, climactic drop, festival scale"
+      "prompt": "uplifting trance, euphoric, supersaw lead, rolling bassline, long emotional breakdown, gated pads, climactic drop, festival scale, 138 BPM"
     },
     {
       "id": "dnb-liquid",
-      "group": "electronic",
+      "group": "club",
       "vocal": "female-clear",
       "name": {
         "en": "Drum and Bass",
@@ -913,7 +1350,105 @@
         "en": "Fast breaks over a deep, rolling bass.",
         "ru": "Быстрые брейки поверх глубокого катящегося баса."
       },
-      "prompt": "liquid drum and bass, 174 BPM, chopped amen break, deep rolling sub bass, lush jazzy pads, atmospheric reverb, energetic yet warm"
+      "prompt": "liquid drum and bass, chopped amen break, deep rolling sub bass, lush jazzy pads, atmospheric reverb, energetic yet warm, 174 BPM"
+    },
+    {
+      "id": "electronic-futurebass",
+      "group": "club",
+      "vocal": "female-clear",
+      "name": {
+        "en": "Future Bass",
+        "ru": "Фьюче-бейс"
+      },
+      "hint": {
+        "en": "Pitched supersaw chords, big lift into the drop.",
+        "ru": "Питченые супер-сау аккорды, подъём к дропу."
+      },
+      "prompt": "future bass, pitch-bent supersaw chords, snappy trap-influenced drums, bright risers, euphoric drop, glossy modern mix, 150 BPM"
+    },
+    {
+      "id": "electronic-dubstep",
+      "group": "club",
+      "vocal": "chops",
+      "name": {
+        "en": "Dubstep",
+        "ru": "Дабстеп"
+      },
+      "hint": {
+        "en": "Half-time weight and wobbling bass.",
+        "ru": "Тяжёлая половинная доля и воющий бас."
+      },
+      "prompt": "dubstep, wobbling LFO bass, heavy snare on the third beat, metallic sound design, cavernous reverb, aggressive drop, 140 BPM half-time"
+    },
+    {
+      "id": "electronic-eurodance",
+      "group": "club",
+      "vocal": "female-powerful",
+      "name": {
+        "en": "Eurodance",
+        "ru": "Евродэнс"
+      },
+      "hint": {
+        "en": "1990s club: saw lead, piano stabs, rave energy.",
+        "ru": "Клуб 90-х: пила, фортепианные стабы, рейв."
+      },
+      "prompt": "eurodance, 1990s, saw lead melody, piano stabs, four on the floor kick, rave hoover synth, bright energetic mix, 140 BPM"
+    },
+    {
+      "id": "club-ethno-deep",
+      "group": "club",
+      "name": {
+        "en": "Slavic ethno deep house",
+        "ru": "Славянский этно-дип-хаус"
+      },
+      "hint": {
+        "en": "Folk woodwinds, heavy club beat and a spacious build.",
+        "ru": "Народные духовые, плотная бочка и постепенный выход в дроп."
+      },
+      "vocal": "female-slavic-folk",
+      "prompt": "deep house, ethno pop, traditional woodwinds, pulsing sub bass, four-on-the-floor club kick, mysterious opening, energetic electronic drop, 120 BPM"
+    },
+    {
+      "id": "club-progressive",
+      "group": "club",
+      "name": {
+        "en": "Progressive house",
+        "ru": "Прогрессив-хаус"
+      },
+      "hint": {
+        "en": "Long synth phrases and a smooth lift into the drop.",
+        "ru": "Длинные синтезаторные фразы и плавный выход в дроп."
+      },
+      "vocal": "female-airy",
+      "prompt": "progressive house, evolving synth chords, arpeggiated plucks, steady club kick, rolling bass, long atmospheric build, 124 BPM"
+    },
+    {
+      "id": "club-ukg",
+      "group": "club",
+      "name": {
+        "en": "UK garage",
+        "ru": "Британский гэридж"
+      },
+      "hint": {
+        "en": "Shuffling 2-step drums and bright keyboard stabs.",
+        "ru": "Шаффл 2-step и яркие короткие аккорды."
+      },
+      "vocal": "female-soul",
+      "prompt": "uk garage, two-step drum groove, shuffled hi-hats, rubbery sub bass, bright electric piano stabs, 132 BPM"
+    },
+    {
+      "id": "club-breakbeat",
+      "group": "club",
+      "name": {
+        "en": "Breakbeat",
+        "ru": "Брейкбит"
+      },
+      "hint": {
+        "en": "Chopped drums, syncopated bass and rave keys.",
+        "ru": "Нарезанные ударные, синкопированный бас и рейвовые клавиши."
+      },
+      "vocal": "chops",
+      "prompt": "breakbeat, chopped drum breaks, syncopated sub bass, rave synth stabs, punchy kick and snare, 136 BPM"
     },
     {
       "id": "electronic-synthwave",
@@ -927,49 +1462,77 @@
         "en": "Neon night drive, arpeggios, wide pads.",
         "ru": "Неоновая ночная трасса, арпеджио, широкие пэды."
       },
-      "prompt": "synthwave, 110 BPM, pulsing analog arpeggios, gated drums, wide saw pads, retro-futuristic neon mood, chorused bass"
+      "prompt": "synthwave, pulsing analog arpeggios, gated drums, wide saw pads, retro-futuristic neon mood, chorused bass, 110 BPM"
     },
     {
-      "id": "electronic-futurebass",
+      "id": "ambient-chill",
       "group": "electronic",
-      "vocal": "female-clear",
+      "vocal": "female-whisper",
       "name": {
-        "en": "Future Bass",
-        "ru": "Фьюче-бейс"
+        "en": "Ambient Chill",
+        "ru": "Эмбиент-чилл"
       },
       "hint": {
-        "en": "Pitched supersaw chords, big lift into the drop.",
-        "ru": "Питченые супер-сау аккорды, подъём к дропу."
+        "en": "Almost no drums — space, pads and breath.",
+        "ru": "Почти без барабанов — воздух, пэды и дыхание."
       },
-      "prompt": "future bass, 150 BPM, pitch-bent supersaw chords, snappy trap-influenced drums, bright risers, euphoric drop, glossy modern mix"
+      "prompt": "ambient chill, calm spacious, evolving pads, soft piano notes, field recording texture, deep reverb, minimal percussion, meditative, 70 BPM"
     },
     {
-      "id": "electronic-dubstep",
+      "id": "chiptune",
       "group": "electronic",
-      "vocal": "chops",
+      "vocal": "instrumental",
       "name": {
-        "en": "Dubstep",
-        "ru": "Дабстеп"
+        "en": "Chiptune",
+        "ru": "Чиптюн"
       },
       "hint": {
-        "en": "Half-time weight and wobbling bass.",
-        "ru": "Тяжёлая половинная доля и воющий бас."
+        "en": "8-bit console sound, square waves and noise.",
+        "ru": "Восьмибитная консоль: меандр и шум."
       },
-      "prompt": "dubstep, 140 BPM half-time, wobbling LFO bass, heavy snare on the third beat, metallic sound design, cavernous reverb, aggressive drop"
+      "prompt": "chiptune, square and pulse wave leads, triangle bass, noise channel drums, playful 8-bit console sound, tight dry mix, 150 BPM"
     },
     {
-      "id": "electronic-eurodance",
+      "id": "electronic-downtempo",
       "group": "electronic",
-      "vocal": "female-powerful",
       "name": {
-        "en": "Eurodance",
-        "ru": "Евродэнс"
+        "en": "Downtempo electronica",
+        "ru": "Даунтемпо-электроника"
       },
       "hint": {
-        "en": "1990s club: saw lead, piano stabs, rave energy.",
-        "ru": "Клуб 90-х: пила, фортепианные стабы, рейв."
+        "en": "Soft drum machine and slow-moving analog layers.",
+        "ru": "Мягкая драм-машина и медленные аналоговые слои."
       },
-      "prompt": "eurodance, 1990s, 140 BPM, saw lead melody, piano stabs, four on the floor kick, rave hoover synth, bright energetic mix"
+      "vocal": "instrumental",
+      "prompt": "downtempo electronica, soft drum machine, analog synth pads, muted electric piano, mellow sub bass, spacious stereo mix, 84 BPM"
+    },
+    {
+      "id": "electronic-triphop",
+      "group": "electronic",
+      "name": {
+        "en": "Trip hop",
+        "ru": "Трип-хоп"
+      },
+      "hint": {
+        "en": "Heavy slow breaks with dub echo and Rhodes.",
+        "ru": "Тяжёлые медленные брейки, даб-эхо и Rhodes."
+      },
+      "vocal": "female-husky",
+      "prompt": "trip hop, slow chopped drum breaks, dub bass, rhodes chords, vinyl crackle, spring delay, dark intimate mix, 82 BPM"
+    },
+    {
+      "id": "electronic-darkwave",
+      "group": "electronic",
+      "name": {
+        "en": "Darkwave",
+        "ru": "Дарквейв"
+      },
+      "hint": {
+        "en": "Cold drum machine with chorus bass.",
+        "ru": "Холодная драм-машина и бас с хорусом."
+      },
+      "vocal": "male-deep",
+      "prompt": "darkwave, cold drum machine, chorused bass guitar, minor key analog synths, sparse guitar arpeggios, dark reverb, 116 BPM"
     },
     {
       "id": "jazz-lounge",
@@ -983,7 +1546,7 @@
         "en": "Small combo, brushed drums, smoky room.",
         "ru": "Малый состав, щётки по барабанам, дымный зал."
       },
-      "prompt": "jazz lounge, smoky intimate, 92 BPM, upright bass walking line, brushed drums, muted trumpet, jazz piano comping, warm analog recording"
+      "prompt": "jazz lounge, smoky intimate, upright bass walking line, brushed drums, muted trumpet, jazz piano comping, warm analog recording, 92 BPM"
     },
     {
       "id": "jazz-swing",
@@ -997,7 +1560,7 @@
         "en": "Full horn section, walking bass, ride cymbal.",
         "ru": "Полная духовая секция, шагающий бас, райд."
       },
-      "prompt": "big band swing, 140 BPM, full brass and saxophone sections, walking upright bass, ride cymbal swing, piano comping, 1940s ballroom recording"
+      "prompt": "big band swing, full brass and saxophone sections, walking upright bass, ride cymbal swing, piano comping, 1940s ballroom recording, 140 BPM"
     },
     {
       "id": "jazz-bossa",
@@ -1011,7 +1574,35 @@
         "en": "Nylon guitar, brushed snare, quiet sway.",
         "ru": "Нейлоновая гитара, щётки, тихое покачивание."
       },
-      "prompt": "bossa nova, 128 BPM, nylon string guitar, soft brushed snare, muted trumpet, subtle piano, warm intimate recording"
+      "prompt": "bossa nova, nylon string guitar, soft brushed snare, muted trumpet, subtle piano, warm intimate recording, 128 BPM"
+    },
+    {
+      "id": "jazz-cool",
+      "group": "jazz",
+      "name": {
+        "en": "Cool jazz quartet",
+        "ru": "Кул-джазовый квартет"
+      },
+      "hint": {
+        "en": "Muted trumpet, upright bass and light cymbals.",
+        "ru": "Приглушённая труба, контрабас и лёгкие тарелки."
+      },
+      "vocal": "instrumental",
+      "prompt": "cool jazz, muted trumpet, upright bass, jazz piano, brushed drums, relaxed swing, intimate live quartet, 105 BPM"
+    },
+    {
+      "id": "jazz-fusion",
+      "group": "jazz",
+      "name": {
+        "en": "Jazz fusion",
+        "ru": "Джаз-фьюжн"
+      },
+      "hint": {
+        "en": "Electric bass and Rhodes over a live syncopated kit.",
+        "ru": "Электробас и Rhodes на живом синкопированном груве."
+      },
+      "vocal": "instrumental",
+      "prompt": "jazz fusion, electric bass, rhodes piano, clean electric guitar, tenor saxophone, syncopated live drums, 118 BPM"
     },
     {
       "id": "blues-delta",
@@ -1025,7 +1616,7 @@
         "en": "One guitar, one voice, a porch and a slide.",
         "ru": "Одна гитара, один голос, крыльцо и слайд."
       },
-      "prompt": "delta blues, 76 BPM, resonator guitar with bottleneck slide, stomping foot percussion, sparse arrangement, dusty mono recording"
+      "prompt": "delta blues, resonator guitar with bottleneck slide, stomping foot percussion, sparse arrangement, dusty mono recording, 76 BPM"
     },
     {
       "id": "blues-chicago",
@@ -1039,7 +1630,7 @@
         "en": "Electric band blues — harmonica out front.",
         "ru": "Электрический блюз с губной гармошкой впереди."
       },
-      "prompt": "chicago electric blues, 92 BPM, overdriven electric guitar, wailing harmonica, walking bass, shuffle drums, hammond organ, smoky club recording"
+      "prompt": "chicago electric blues, overdriven electric guitar, wailing harmonica, walking bass, shuffle drums, hammond organ, smoky club recording, 92 BPM"
     },
     {
       "id": "blues-rock",
@@ -1053,7 +1644,7 @@
         "en": "Blues bones, rock muscle, long solos.",
         "ru": "Блюзовая основа, роковая мощь, длинные соло."
       },
-      "prompt": "blues rock, 104 BPM, thick overdriven guitar riffs, pentatonic lead solo, heavy shuffle drums, driving bass, live room sound"
+      "prompt": "blues rock, thick overdriven guitar riffs, pentatonic lead solo, heavy shuffle drums, driving bass, live room sound, 104 BPM"
     },
     {
       "id": "blues-slow",
@@ -1067,7 +1658,119 @@
         "en": "12/8 crawl — every bend takes its time.",
         "ru": "Размер 12/8, каждая нота тянется."
       },
-      "prompt": "slow blues, 60 BPM, 12/8 triplet feel, weeping electric guitar bends, brushed drums, upright bass, late-night barroom atmosphere"
+      "prompt": "slow blues, 12/8 triplet feel, weeping electric guitar bends, brushed drums, upright bass, late-night barroom atmosphere, 60 BPM"
+    },
+    {
+      "id": "blues-soul",
+      "group": "blues",
+      "name": {
+        "en": "Soul blues",
+        "ru": "Соул-блюз"
+      },
+      "hint": {
+        "en": "Warm organ and restrained guitar bends.",
+        "ru": "Тёплый орган и сдержанные гитарные бенды."
+      },
+      "vocal": "female-soul",
+      "prompt": "soul blues, warm hammond organ, electric guitar bends, bass guitar, relaxed shuffle drums, brass accents, 86 BPM"
+    },
+    {
+      "id": "country-modern",
+      "group": "folk",
+      "vocal": "male-croon",
+      "name": {
+        "en": "Country",
+        "ru": "Кантри"
+      },
+      "hint": {
+        "en": "Storytelling verses, singalong chorus, steel guitar.",
+        "ru": "Куплет-рассказ, припев хором, стил-гитара."
+      },
+      "prompt": "modern country, acoustic guitar, pedal steel, fiddle, steady backbeat drums, singalong chorus, storytelling mood, clean nashville production, 112 BPM"
+    },
+    {
+      "id": "folk-acoustic",
+      "group": "folk",
+      "vocal": "male-croon",
+      "name": {
+        "en": "Folk Acoustic",
+        "ru": "Фолк-акустика"
+      },
+      "hint": {
+        "en": "Voice and guitar first, everything else quiet.",
+        "ru": "Сначала голос и гитара, остальное тихо."
+      },
+      "prompt": "acoustic folk, intimate honest, fingerpicked acoustic guitar, brushed snare, cello underneath, natural dynamics, minimal production, 88 BPM"
+    },
+    {
+      "id": "acoustic-ballad",
+      "group": "folk",
+      "vocal": "female-clear",
+      "name": {
+        "en": "Acoustic Ballad",
+        "ru": "Акустическая баллада"
+      },
+      "hint": {
+        "en": "Guitar or piano, nothing in the way of the words.",
+        "ru": "Гитара или фортепиано, ничего лишнего поверх слов."
+      },
+      "prompt": "acoustic ballad, fingerpicked steel string guitar, soft piano, gentle string pad, brushed drums late in the song, natural dynamics, 68 BPM"
+    },
+    {
+      "id": "folk-slavic",
+      "group": "folk",
+      "name": {
+        "en": "Slavic folk rock",
+        "ru": "Славянский фолк-рок"
+      },
+      "hint": {
+        "en": "Wood flute and frame drum grow into electric guitars.",
+        "ru": "Деревянная флейта и рамочный барабан переходят в электрогитары."
+      },
+      "vocal": "male-deep",
+      "prompt": "Slavic folk rock, wooden flute, frame drum, acoustic guitar, cello, overdriven electric guitar in the chorus, 84 BPM"
+    },
+    {
+      "id": "folk-bandura",
+      "group": "folk",
+      "name": {
+        "en": "Bandura folk-pop",
+        "ru": "Фолк-поп с бандурой"
+      },
+      "hint": {
+        "en": "Bandura arpeggios over a soft drum pulse.",
+        "ru": "Переборы бандуры и мягкий ритм барабанов."
+      },
+      "vocal": "female-clear",
+      "prompt": "Ukrainian folk-pop, plucked bandura, frame drum, acoustic bass, soft strings, warm acoustic pop mix, 96 BPM"
+    },
+    {
+      "id": "folk-bluegrass",
+      "group": "folk",
+      "name": {
+        "en": "Bluegrass",
+        "ru": "Блюграсс"
+      },
+      "hint": {
+        "en": "Banjo and fiddle with upright bass.",
+        "ru": "Банджо и скрипка с контрабасом."
+      },
+      "vocal": "group-mixed",
+      "prompt": "bluegrass, banjo rolls, fiddle, mandolin chops, upright bass, fast acoustic picking, live room mix, 144 BPM"
+    },
+    {
+      "id": "folk-songwriter",
+      "group": "folk",
+      "name": {
+        "en": "Acoustic singer-songwriter",
+        "ru": "Авторская акустика"
+      },
+      "hint": {
+        "en": "Fingerpicked guitar and a small room sound.",
+        "ru": "Переборы гитары и звук небольшой комнаты."
+      },
+      "vocal": "male-clear",
+      "prompt": "acoustic folk, fingerpicked guitar, soft upright bass, sparse piano, occasional brushed percussion, close natural recording, 78 BPM"
     },
     {
       "id": "reggaeton",
@@ -1081,7 +1784,7 @@
         "en": "Dembow pulse, latin heat, hook-first writing.",
         "ru": "Пульс дембоу, латинский жар, всё держится на хуке."
       },
-      "prompt": "reggaeton, latin, 95 BPM, dembow rhythm, deep kick, syncopated snare, plucked guitar line, party mood, modern clean mix"
+      "prompt": "reggaeton, latin, dembow rhythm, deep kick, syncopated snare, plucked guitar line, party mood, modern clean mix, 95 BPM"
     },
     {
       "id": "world-reggae",
@@ -1095,7 +1798,7 @@
         "en": "One drop drums, skanking guitar, deep bass.",
         "ru": "Одна доля, сканк-гитара, глубокий бас."
       },
-      "prompt": "reggae, 74 BPM, one drop drums, off-beat skanking guitar, deep round bass, hammond organ bubble, spring reverb, relaxed sunny mood"
+      "prompt": "reggae, one drop drums, off-beat skanking guitar, deep round bass, hammond organ bubble, spring reverb, relaxed sunny mood, 74 BPM"
     },
     {
       "id": "world-afrobeats",
@@ -1109,53 +1812,95 @@
         "en": "Rolling percussion, bright plucks, easy sway.",
         "ru": "Катящаяся перкуссия, звонкие плаки, лёгкое покачивание."
       },
-      "prompt": "afrobeats, 104 BPM, rolling log drum and shaker percussion, bright plucked synth, warm bassline, sunny relaxed groove, clean modern mix"
+      "prompt": "afrobeats, rolling log drum and shaker percussion, bright plucked synth, warm bassline, sunny relaxed groove, clean modern mix, 104 BPM"
     },
     {
-      "id": "country-modern",
-      "group": "acoustic",
-      "vocal": "male-croon",
+      "id": "world-duduk",
+      "group": "world",
       "name": {
-        "en": "Country",
-        "ru": "Кантри"
+        "en": "Duduk folk fusion",
+        "ru": "Этно-фьюжн с дудуком"
       },
       "hint": {
-        "en": "Storytelling verses, singalong chorus, steel guitar.",
-        "ru": "Куплет-рассказ, припев хором, стил-гитара."
+        "en": "Long duduk phrases, frame drum and cello.",
+        "ru": "Протяжный дудук, рамочный барабан и виолончель."
       },
-      "prompt": "modern country, 112 BPM, acoustic guitar, pedal steel, fiddle, steady backbeat drums, singalong chorus, storytelling mood, clean nashville production"
+      "vocal": "male-deep",
+      "prompt": "folk fusion, Armenian duduk, bowed cello, frame drum, low drone, sparse acoustic arrangement, 74 BPM"
     },
     {
-      "id": "folk-acoustic",
-      "group": "acoustic",
-      "vocal": "male-croon",
+      "id": "world-fado",
+      "group": "world",
       "name": {
-        "en": "Folk Acoustic",
-        "ru": "Фолк-акустика"
+        "en": "Fado",
+        "ru": "Фаду"
       },
       "hint": {
-        "en": "Voice and guitar first, everything else quiet.",
-        "ru": "Сначала голос и гитара, остальное тихо."
+        "en": "Portuguese guitar in a small acoustic room.",
+        "ru": "Португальская гитара в камерной акустике."
       },
-      "prompt": "acoustic folk, intimate honest, 88 BPM, fingerpicked acoustic guitar, brushed snare, cello underneath, natural dynamics, minimal production"
+      "vocal": "female-husky",
+      "prompt": "fado, Portuguese guitar, nylon string guitar, acoustic bass, rubato phrases, intimate room reverb, 76 BPM"
     },
     {
-      "id": "acoustic-ballad",
-      "group": "acoustic",
+      "id": "world-rebetiko",
+      "group": "world",
+      "name": {
+        "en": "Rebetiko",
+        "ru": "Ребетико"
+      },
+      "hint": {
+        "en": "Bouzouki lines and a small acoustic ensemble.",
+        "ru": "Партия бузуки и небольшой акустический ансамбль."
+      },
+      "vocal": "male-raspy",
+      "prompt": "rebetiko, Greek bouzouki, baglamas, acoustic guitar, upright bass, zeibekiko rhythm in 9/8, 92 BPM"
+    },
+    {
+      "id": "world-samba",
+      "group": "world",
+      "name": {
+        "en": "Samba",
+        "ru": "Самба"
+      },
+      "hint": {
+        "en": "Surdo, pandeiro and bright cavaquinho.",
+        "ru": "Сурду, пандейру и яркое кавакинью."
+      },
       "vocal": "female-clear",
+      "prompt": "samba, surdo, pandeiro, cavaquinho, nylon string guitar, syncopated Brazilian percussion, bright live ensemble, 110 BPM"
+    },
+    {
+      "id": "world-andean",
+      "group": "world",
       "name": {
-        "en": "Acoustic Ballad",
-        "ru": "Акустическая баллада"
+        "en": "Andean folk fusion",
+        "ru": "Андский фолк-фьюжн"
       },
       "hint": {
-        "en": "Guitar or piano, nothing in the way of the words.",
-        "ru": "Гитара или фортепиано, ничего лишнего поверх слов."
+        "en": "Panpipes and charango over a steady bombo.",
+        "ru": "Флейта Пана и чаранго под ровный бомбо."
       },
-      "prompt": "acoustic ballad, 68 BPM, fingerpicked steel string guitar, soft piano, gentle string pad, brushed drums late in the song, natural dynamics"
+      "vocal": "instrumental",
+      "prompt": "Andean folk fusion, pan flute, charango, bombo drum, acoustic bass, mountain air ambience, 96 BPM"
+    },
+    {
+      "id": "world-east-asian",
+      "group": "world",
+      "name": {
+        "en": "Chinese folk fusion",
+        "ru": "Китайский фолк-фьюжн"
+      },
+      "hint": {
+        "en": "Erhu and guzheng with a restrained drum pattern.",
+        "ru": "Эрху и гучжэн со сдержанным ритмом барабанов."
+      },
+      "vocal": "female-clear",
+      "prompt": "Chinese folk fusion, guzheng arpeggios, erhu melody, bamboo flute, soft frame drums, spacious acoustic mix, 82 BPM"
     },
     {
       "id": "lullaby",
-      "group": "acoustic",
+      "group": "cinematic",
       "vocal": "female-whisper",
       "name": {
         "en": "Lullaby",
@@ -1165,21 +1910,7 @@
         "en": "Slow, soft, a music box in the background.",
         "ru": "Медленно, мягко, музыкальная шкатулка позади."
       },
-      "prompt": "lullaby, 60 BPM, music box melody, soft celesta, warm low strings, very quiet dynamics, tender calming mood"
-    },
-    {
-      "id": "ambient-chill",
-      "group": "ambient",
-      "vocal": "female-whisper",
-      "name": {
-        "en": "Ambient Chill",
-        "ru": "Эмбиент-чилл"
-      },
-      "hint": {
-        "en": "Almost no drums — space, pads and breath.",
-        "ru": "Почти без барабанов — воздух, пэды и дыхание."
-      },
-      "prompt": "ambient chill, calm spacious, 70 BPM, evolving pads, soft piano notes, field recording texture, deep reverb, minimal percussion, meditative"
+      "prompt": "lullaby, music box melody, soft celesta, warm low strings, very quiet dynamics, tender calming mood, 60 BPM"
     },
     {
       "id": "cinematic-orchestral",
@@ -1193,7 +1924,7 @@
         "en": "Full orchestra with a long, rising arc.",
         "ru": "Полный оркестр с долгим нарастанием."
       },
-      "prompt": "cinematic orchestral, 90 BPM, full string section, french horns, timpani, long dynamic build, sweeping emotional climax, wide concert hall reverb"
+      "prompt": "cinematic orchestral, full string section, french horns, timpani, long dynamic build, sweeping emotional climax, wide concert hall reverb, 90 BPM"
     },
     {
       "id": "cinematic-trailer",
@@ -1207,21 +1938,49 @@
         "en": "Braams, drums, hits — two minutes of rising tension.",
         "ru": "Браамы, барабаны, удары — две минуты нарастания."
       },
-      "prompt": "epic trailer music, 100 BPM, staccato low strings, brass braams, taiko drums, riser and impact hits, relentless build, huge modern mix"
+      "prompt": "epic trailer music, staccato low strings, brass braams, taiko drums, riser and impact hits, relentless build, huge modern mix, 100 BPM"
     },
     {
-      "id": "chiptune",
-      "group": "other",
-      "vocal": "instrumental",
+      "id": "cinematic-piano",
+      "group": "cinematic",
       "name": {
-        "en": "Chiptune",
-        "ru": "Чиптюн"
+        "en": "Cinematic piano and strings",
+        "ru": "Кинематографичные фортепиано и струнные"
       },
       "hint": {
-        "en": "8-bit console sound, square waves and noise.",
-        "ru": "Восьмибитная консоль: меандр и шум."
+        "en": "Soft piano grows into a string ensemble.",
+        "ru": "Мягкое фортепиано постепенно обрастает струнными."
       },
-      "prompt": "chiptune, 150 BPM, square and pulse wave leads, triangle bass, noise channel drums, playful 8-bit console sound, tight dry mix"
+      "vocal": "instrumental",
+      "prompt": "cinematic piano, felt piano, cello, chamber strings, soft dynamics, gradual crescendo, hall reverb, 72 BPM"
+    },
+    {
+      "id": "cinematic-suspense",
+      "group": "cinematic",
+      "name": {
+        "en": "Suspense underscore",
+        "ru": "Тревожный саундтрек"
+      },
+      "hint": {
+        "en": "Low strings and a sparse ticking pulse.",
+        "ru": "Низкие струны и негромкий тикающий пульс."
+      },
+      "vocal": "instrumental",
+      "prompt": "cinematic suspense, low string ostinato, muted piano, sparse percussion ticks, dissonant drones, restrained tension, 76 BPM"
+    },
+    {
+      "id": "cinematic-neoclassical",
+      "group": "cinematic",
+      "name": {
+        "en": "Neoclassical chamber",
+        "ru": "Неоклассика для камерного ансамбля"
+      },
+      "hint": {
+        "en": "Piano and counterpoint for a small string section.",
+        "ru": "Фортепиано и контрапункт небольшого струнного состава."
+      },
+      "vocal": "instrumental",
+      "prompt": "neoclassical chamber music, grand piano, string quartet, cello countermelody, lyrical movement, natural room reverb, 80 BPM"
     }
   ]
 }

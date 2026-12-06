@@ -5,10 +5,7 @@
  * потому что набирать их руками в каждой песне и помнить точное написание
  * незачем. Под ним поле текста, ниже поле стиля и библиотека готовых стилей.
  *
- * ⚠️ Ударение ставится ПРАВОЙ КНОПКОЙ на гласной, и ради одного этого пункта
- * пришлось нарисовать всё контекстное меню (`_song_menu.js`): расширить родное
- * меню браузера нельзя ничем, а отнимать у человека «копировать» и «вставить»
- * ради своей команды — плохая сделка.
+ * Меню слова открывается с панели, по Alt+A или из контекстного меню.
  *
  * ⚠️ Длинный текст правится в полноэкранном режиме — общим `_fullscreen.js`,
  * своей копии оверлея не заводить. При открытии содержимое ПЕРЕЕЗЖАЕТ в оверлей
@@ -30,9 +27,12 @@ import {
     setOpenInterfaceLabel,
 } from "../../_theme.js";
 import { addResizableDomWidget, getWidget, hideWidget } from "../../_dom_widget.js";
-import { openFullscreenOverlay } from "../../_fullscreen.js";
-import { countStress, stripAllStress, toggleStress } from "./_song_stress.js";
-import { replaceSegment } from "./_song_compose.js";
+import { markOverlayAbove, openFullscreenOverlay } from "../../_fullscreen.js";
+import { countStress, stripAllStress, wordStressChoices } from "./_song_stress.js";
+import { textOffsetAtPoint } from "./_song_text_hit.js";
+import {
+    contains, currentStyle, replaceSegment, setStyleLanguage, styleLanguage, styleWithVoice, swapLibraryStyle,
+} from "./_song_compose.js";
 import {
     hideContextMenu,
     readClipboardText,
@@ -60,33 +60,36 @@ const MIN_WIDGET_HEIGHT = 300;
 const STRINGS = {
     en: {
         lyrics: "Lyrics",
-        style: "Style",
+        style: "Final style",
+        styleEditHint: "A template replaces the text. Edit it anytime.",
+        styleEditTip: "Write your own style or edit a preset here. Picking a style card replaces the description.",
         styleLibrary: "Style library",
-        styleLibraryTip: "Ready-made style prompts for the chosen model. Click one to put it "
-            + "in the field, then edit it — a preset is a starting point.",
+        styleLibraryTip: "Choose a template for the final style. You can edit it in the field below.",
         vocalLibrary: "Voice",
-        vocalLibraryTip: "Who sings, and how. Picking a genre brings its usual voice along; "
-            + "choose another here and it replaces that one rather than piling up.",
+        vocalLibraryTip: "Choose how the song is sung. It replaces the voice previously inserted from the library.",
         tabStyle: "Style",
         tabStyleTip: "The genre list: tempo, instruments and the mood of the track.",
         tabVocal: "Vocal",
         tabVocalTip: "The voice list: it replaces the singer the genre brought with it.",
         searchStyles: "Search styles",
-        searchStylesTip: "Filter by name, description or by a word in the prompt itself.",
+        searchStylesTip: "Search all directions by name, instrument, or a word in the style prompt.",
+        directions: "Musical direction",
+        allDirections: "All directions",
+        songLanguage: "Song language",
         noStyles: "Nothing matches",
+        closeLibrary: "Collapse library",
         lyricsPlaceholder: "[verse]\nThe first line of the song…",
-        stylePlaceholder: "pop, uplifting, 118 bpm, female vocal, bright synths",
+        stylePlaceholder: "English, synth-pop, airy female vocal, analog synths, 118 BPM",
         tagsTip: "Insert a section tag at the cursor. The model reads these to know where a "
             + "part begins.",
         copy: "Copy",
         cut: "Cut",
         paste: "Paste",
         selectAll: "Select all",
-        stress: "Mark stressed",
-        unstress: "Remove the stress mark",
-        stressTip: "Adds a combining accent to the vowel — how a model is told which syllable "
-            + "carries the stress.",
-        stressNone: "Select a single vowel first",
+        wordStress: "Word stress",
+        wordStressTip: "Double-click a word, place the caret in it, or point at it, then click here. Alt+A also opens the menu.",
+        wordStressNone: "Select one word, place the caret inside it, or point at it.",
+        clearWordStress: "Without stress",
         stripStress: "Remove every stress mark",
         clipboardDenied: "The browser did not allow reading the clipboard",
         lines: (n) => `${n} line${n === 1 ? "" : "s"}`,
@@ -97,33 +100,36 @@ const STRINGS = {
     },
     ru: {
         lyrics: "Текст песни",
-        style: "Стиль",
+        style: "Итоговый стиль",
+        styleEditHint: "Шаблон заменяет текст. Его можно править.",
+        styleEditTip: "Напишите свой стиль или отредактируйте пресет. Выбор карточки заменяет описание.",
         styleLibrary: "Библиотека стилей",
-        styleLibraryTip: "Готовые описания стиля для выбранной модели. Нажмите — попадёт в "
-            + "поле, дальше правьте: пресет это отправная точка.",
+        styleLibraryTip: "Выберите шаблон итогового стиля. Его можно отредактировать в поле ниже.",
         vocalLibrary: "Голос",
-        vocalLibraryTip: "Кто поёт и как. Жанр приводит с собой привычный для него голос; "
-            + "выберите здесь другой — он ЗАМЕНИТ прежний, а не добавится к нему.",
+        vocalLibraryTip: "Выберите манеру пения. Она заменит голос, ранее подставленный из библиотеки.",
         tabStyle: "Стиль",
         tabStyleTip: "Список жанров: темп, инструменты и настроение трека.",
         tabVocal: "Вокал",
         tabVocalTip: "Список голосов: выбранный заменяет того певца, которого привёл жанр.",
         searchStyles: "Поиск стиля",
-        searchStylesTip: "Ищет по названию, описанию и по словам самого промпта.",
+        searchStylesTip: "Ищет по всем направлениям: по названию, инструментам и словам промпта.",
+        directions: "Музыкальное направление",
+        allDirections: "Все направления",
+        songLanguage: "Язык песни",
         noStyles: "Ничего не нашлось",
+        closeLibrary: "Свернуть библиотеку",
         lyricsPlaceholder: "[verse]\nПервая строчка песни…",
-        stylePlaceholder: "pop, uplifting, 118 bpm, female vocal, bright synths",
+        stylePlaceholder: "Russian, synth-pop, airy female vocal, analog synths, 118 BPM",
         tagsTip: "Вставить тег части песни на место курсора. По ним модель понимает, где "
             + "начинается новая часть.",
         copy: "Копировать",
         cut: "Вырезать",
         paste: "Вставить",
         selectAll: "Выделить всё",
-        stress: "Сделать ударной",
-        unstress: "Убрать ударение",
-        stressTip: "Добавляет к гласной знак ударения — так модели говорят, на какой слог "
-            + "падает ударение.",
-        stressNone: "Сначала выделите одну гласную",
+        wordStress: "Ударение в слове",
+        wordStressTip: "Выделите слово двойным кликом, поставьте в него курсор или наведите на него. Затем нажмите эту кнопку или Alt+A.",
+        wordStressNone: "Выделите одно слово, поставьте в него курсор или наведите на него.",
+        clearWordStress: "Без ударения",
         stripStress: "Убрать все ударения",
         clipboardDenied: "Браузер не дал прочитать буфер обмена",
         lines: (n) => `${n} стр.`,
@@ -145,11 +151,7 @@ const STYLE_TEXT = `
    шаблонная строка, одна такая кавычка обрывает её и роняет весь модуль,
    причём node --check этого НЕ ловит (CLAUDE.md §12.6). */
 .ts-song__body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px}
-/* ⚠️ В ноде колонок нет — есть одна колонка сверху вниз, и обе половины
-   раскрываются в неё через display:contents. Без этого поле стиля считало свои
-   проценты от родителя, чья высота равна содержимому, и навсегда оставалось
-   щелью в 47 px, как бы ни растягивали ноду (замерено). Колонками они
-   становятся только на весь экран — ниже. */
+/* В ноде обе части образуют одну колонку. Во весь экран они стоят рядом. */
 .ts-song__left,.ts-song__right{display:contents}
 .ts-song__bar{flex:0 0 auto;display:flex;align-items:flex-start;gap:6px}
 /* ⚠️ Теги ПЕРЕНОСЯТСЯ, а не едут в строку с прокруткой. В одну линию их
@@ -162,6 +164,7 @@ const STYLE_TEXT = `
     border:1px solid var(--ts-border);background:var(--ts-sunken);color:var(--ts-text);
     cursor:pointer;white-space:nowrap}
 .ts-song__tag:hover{border-color:var(--ts-accent);color:var(--ts-accent)}
+.ts-song__stress{flex:0 0 auto;min-width:32px;font-weight:600}
 .ts-song__label{flex:0 0 auto;font-size:var(--ts-fs-xs);letter-spacing:.03em;
     text-transform:uppercase;color:var(--ts-muted)}
 /* ⚠️ min-height:0 обязателен: у flex-элемента минимум по умолчанию — его
@@ -179,17 +182,18 @@ const STYLE_TEXT = `
    с тегами она растягивалась вместе с ним и выглядела чужеродно. */
 .ts-song__launch{flex:0 0 auto;margin-top:2px}
 .ts-song.is-fullscreen .ts-song__launch{display:none}
-/* ⚠️ Библиотека держится ВНЕ потока: в Nodes 2.0 высоту виджету выдают по
-   min-content его содержимого, и раскрытый список стилей раздувал бы ноду
-   на всю свою высоту (§12.5.1 — тот же приём, что у селектора разрешения). */
-.ts-song__libwrap{position:relative;flex:0 0 auto;height:0}
+.ts-song__libwrap{min-height:0}
 .ts-song__libwrap[hidden]{display:none}
-.ts-song-lib{position:absolute;left:0;right:0;bottom:0;max-height:260px;display:flex;
+.ts-song__libwrap.is-floating{position:fixed;z-index:10000}
+.ts-song__libwrap.is-floating .ts-song-lib{max-height:var(--ts-song-library-height)}
+.ts-song__style-help{font-size:var(--ts-fs-xs);color:var(--ts-muted)}
+.ts-song-lib{display:flex;box-sizing:border-box;overflow:hidden;
     flex-direction:column;gap:6px;padding:6px;border-radius:var(--ts-radius);
     border:1px solid var(--ts-border);background:var(--ts-elevated);
     box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:4}
 .ts-song-lib__search{flex:0 0 auto}
 .ts-song-lib__tabs{flex:0 0 auto;display:flex;gap:4px}
+.ts-song-lib__close{flex:0 0 auto;min-width:28px;padding:0 6px}
 .ts-song-lib__tab{flex:1 1 0;padding:4px 8px;font-size:var(--ts-fs-xs);
     border-radius:var(--ts-radius-sm);border:1px solid var(--ts-border);
     background:var(--ts-sunken);color:var(--ts-muted);cursor:pointer}
@@ -197,6 +201,10 @@ const STYLE_TEXT = `
     background:var(--ts-accent-soft)}
 .ts-song-lib__groups{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:4px}
 .ts-song-lib__groups[hidden]{display:none}
+.ts-song-lib__filters{flex:0 0 auto;display:flex;gap:4px}
+.ts-song-lib__filters[hidden]{display:none}
+.ts-song-lib__filters select{flex:1 1 0;min-width:0;font-size:var(--ts-fs-xs)}
+.ts-song-lib__heading{margin:4px 2px 0;font-size:var(--ts-fs-xs);color:var(--ts-muted)}
 .ts-song-lib__group{padding:3px 10px;font-size:var(--ts-fs-xs);border-radius:999px;
     border:1px solid var(--ts-border);background:var(--ts-sunken);color:var(--ts-text);
     cursor:pointer}
@@ -212,7 +220,7 @@ const STYLE_TEXT = `
 .ts-song-lib__name{font-size:var(--ts-fs-sm)}
 .ts-song-lib__hint{font-size:var(--ts-fs-xs);color:var(--ts-muted)}
 .ts-song-lib__empty{font-size:var(--ts-fs-xs);color:var(--ts-muted);padding:4px 2px}
-/* Полноэкранный режим: поля рядом, библиотека всегда открыта. */
+/* Полноэкранный режим: поля рядом, библиотека разворачивается справа. */
 .ts-song.is-fullscreen{gap:10px;padding:10px}
 .ts-song.is-fullscreen .ts-song__body{flex:1 1 auto;min-height:0;display:grid;
     grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:10px}
@@ -226,7 +234,8 @@ const STYLE_TEXT = `
 .ts-song.is-fullscreen .ts-song-lib{position:static;max-height:none;height:100%;
     box-shadow:none}
 /* Контекстное меню живёт в body — у него свой блок правил. */
-.ts-song-menu{position:fixed;z-index:2147483000;min-width:190px;padding:4px;
+.ts-song-menu{position:fixed;min-width:190px;min-height:40px;padding:4px;
+    max-height:calc(100vh - 8px);overflow-y:auto;box-sizing:border-box;
     border-radius:var(--ts-radius);border:1px solid var(--ts-border);
     background:var(--ts-elevated);box-shadow:0 10px 30px rgba(0,0,0,.45);
     font-family:var(--ts-font);display:flex;flex-direction:column;gap:1px}
@@ -234,6 +243,8 @@ const STYLE_TEXT = `
     border:0;border-radius:var(--ts-radius-sm);background:transparent;color:var(--ts-text);
     font-size:var(--ts-fs-sm);cursor:pointer}
 .ts-song-menu__item:hover:not(:disabled){background:var(--ts-accent-soft);color:var(--ts-accent)}
+.ts-song-menu__item[aria-checked="true"]{background:var(--ts-accent-soft);color:var(--ts-accent)}
+.ts-song-menu__item:focus-visible{outline:2px solid var(--ts-accent);outline-offset:-2px}
 .ts-song-menu__item:disabled{color:var(--ts-faint);cursor:default}
 .ts-song-menu__sep{height:1px;margin:3px 4px;background:var(--ts-border)}
 `;
@@ -262,9 +273,11 @@ function setValue(node, name, value) {
 }
 
 /** Не пускать события мыши и клавиш в LiteGraph: иначе холст «съедает» ввод. */
-function stopPropagation(element, events) {
+const EDITOR_EVENTS = ["pointerdown", "pointerup", "mousedown", "mouseup", "wheel", "dblclick", "keydown"];
+
+function stopPropagation(element, events, options) {
     for (const name of events) {
-        element.addEventListener(name, (event) => event.stopPropagation());
+        element.addEventListener(name, (event) => event.stopPropagation(), options);
     }
 }
 
@@ -291,7 +304,15 @@ function setupSongCreator(node) {
     tags.className = "ts-song__tags";
     tags.title = L.tagsTip;
 
-    bar.append(tags);
+    const stressButton = doc.createElement("button");
+    stressButton.type = "button";
+    stressButton.className = "ts-ui-btn ts-ui-btn--ghost ts-song__stress";
+    stressButton.textContent = "А́";
+    stressButton.title = L.wordStressTip;
+    stressButton.setAttribute("aria-label", L.wordStress);
+    stressButton.setAttribute("aria-haspopup", "menu");
+    stressButton.setAttribute("aria-expanded", "false");
+    bar.append(tags, stressButton);
 
     // Кнопка редактора — в собственной строке `ts-ui-launchbar`, как её и
     // задумала тема (эталон — TS LaMa Cleanup). В ряду с тегами она делила с
@@ -323,6 +344,7 @@ function setupSongCreator(node) {
     const styleLabel = doc.createElement("div");
     styleLabel.className = "ts-song__label";
     styleLabel.textContent = L.style;
+    styleLabel.title = L.styleEditTip;
     const libButton = doc.createElement("button");
     libButton.type = "button";
     libButton.className = "ts-ui-btn ts-ui-btn--ghost";
@@ -340,41 +362,52 @@ function setupSongCreator(node) {
     const styleField = doc.createElement("textarea");
     styleField.className = "ts-ui-textarea ts-song__style";
     styleField.placeholder = L.stylePlaceholder;
+    styleField.title = L.styleEditTip;
+    styleField.setAttribute("aria-label", L.style);
     styleField.spellcheck = false;
 
+    const styleHelp = doc.createElement("div");
+    styleHelp.className = "ts-song__style-help";
+    styleHelp.textContent = L.styleEditHint;
+
     const libWrap = doc.createElement("div");
-    libWrap.className = "ts-song__libwrap";
+    libWrap.className = `${TS_UI_CLASS} ts-song__libwrap`;
     libWrap.hidden = true;
 
     const library = createStyleLibrary({
         t: (key) => L[key] || key,
         lang,
-        // Выбор жанра заменяет ТОЛЬКО жанровую часть и заодно подставляет
-        // голос, под который стиль написан, — если своего человек ещё не
-        // выбирал. Иначе поле оставалось бы без вокала вовсе, а модель сама
-        // решала бы, кому петь.
+        onClose: () => closeLibrary(true),
+        onTabChange: syncLibraryTriggers,
         onPick: (prompt, style) => {
-            const suggested = style?.vocal
-                ? (state.vocals.find((item) => item.id === style.vocal)?.prompt || "")
-                : "";
-            let next = replaceSegment(styleField.value, state.lastStyle, prompt);
-            if (!state.lastVocal && suggested) {
-                next = replaceSegment(next, "", suggested);
-                state.lastVocal = suggested;
-            }
-            state.lastStyle = prompt;
-            styleField.value = next;
-            commitStyle();
+            const text = styleField.value;
+            const voice = voiceInStyle(text);
+            const oldStyle = currentStyle(text, state.styles, voice?.prompt);
+            const keepVoice = voice && (state.pickedVoice === voice.id || oldStyle?.vocal !== voice.id);
+            const nextVoice = keepVoice ? voice : state.vocals.find((item) => item.id === style.vocal);
+            const language = styleLanguage(text, state.languages);
+            closeLibrary();
+            applyStyleText(setStyleLanguage(styleWithVoice(prompt, nextVoice?.prompt), language, state.languages));
         },
-        onPickVocal: (prompt) => {
-            styleField.value = replaceSegment(styleField.value, state.lastVocal, prompt);
-            state.lastVocal = prompt;
+        onPickVocal: (prompt, vocal) => {
+            const text = styleField.value;
+            const voice = voiceInStyle(text);
+            const oldStyle = currentStyle(text, state.styles, voice?.prompt);
+            const updated = oldStyle
+                ? swapLibraryStyle(text, oldStyle.prompt, oldStyle.prompt, voice?.prompt, prompt)
+                : replaceSegment(text, voice?.prompt, prompt);
+            state.pickedVoice = vocal.id;
+            closeLibrary();
+            applyStyleText(updated);
+        },
+        onPickLanguage: (language) => {
+            styleField.value = setStyleLanguage(styleField.value, language, state.languages);
             commitStyle();
         },
     });
     libWrap.appendChild(library.element);
 
-    right.append(styleRow, styleField, libWrap);
+    right.append(styleRow, styleField, styleHelp, libWrap);
     body.append(left, right);
 
     const status = doc.createElement("div");
@@ -388,12 +421,15 @@ function setupSongCreator(node) {
     const state = {
         fullscreen: null,
         presetName: String(readValue(node, INPUT_PRESET, "")),
-        // Что мы сами положили в поле в прошлый раз — чтобы заменить именно
-        // это, а не дописать третий голос к двум прежним.
-        lastStyle: "",
-        lastVocal: "",
+        pickedVoice: "",
+        styles: [],
+        languages: [],
         vocals: [],
     };
+
+    function voiceInStyle(text) {
+        return state.vocals.find((item) => contains(text, item.prompt));
+    }
 
     // ── запись в виджеты ─────────────────────────────────────────────────
     function commitLyrics() {
@@ -406,6 +442,17 @@ function setupSongCreator(node) {
         library.setActive(styleField.value.trim());
     }
 
+    function applyStyleText(text) {
+        styleField.focus({ preventScroll: true });
+        if (styleField.value === text) return;
+        // Keep the text editor's undo history when picking a library item.
+        styleField.select();
+        if (!doc.execCommand?.("insertText", false, text)) {
+            styleField.setRangeText(text, 0, styleField.value.length, "end");
+        }
+        commitStyle();
+    }
+
     function refreshStatus() {
         const count = lyrics.value ? lyrics.value.split("\n").length : 0;
         linesStatus.textContent = L.lines(count);
@@ -413,8 +460,87 @@ function setupSongCreator(node) {
         stressStatus.textContent = stressed ? L.stressCount(stressed) : "";
     }
 
-    lyrics.addEventListener("input", commitLyrics);
+    let hoverPoint = null;
+    lyrics.addEventListener("input", () => {
+        hoverPoint = null;
+        commitLyrics();
+    });
     styleField.addEventListener("input", commitStyle);
+
+    lyrics.addEventListener("pointermove", (event) => {
+        if (event.pointerType === "mouse" || event.pointerType === "pen") {
+            hoverPoint = { x: event.clientX, y: event.clientY };
+        }
+    });
+    lyrics.addEventListener("pointerdown", () => { hoverPoint = null; });
+    lyrics.addEventListener("scroll", () => { hoverPoint = null; });
+
+    function currentWord(point) {
+        const start = lyrics.selectionStart;
+        const end = lyrics.selectionEnd;
+        if (start !== end) return wordStressChoices(lyrics.value, start, end);
+        const offset = textOffsetAtPoint(lyrics, point);
+        return (offset === null ? null : wordStressChoices(lyrics.value, offset))
+            ?? wordStressChoices(lyrics.value, start);
+    }
+
+    function openWordStress(at, word, returnFocus = lyrics) {
+        const choices = word?.variants.map((variant) => ({
+            label: variant,
+            selected: variant === word.word,
+            onSelect: () => applyWordStress(word, variant),
+        })) || [{ label: L.wordStressNone, disabled: true }];
+        if (word && word.word !== word.plain) {
+            choices.push({ separator: true }, {
+                label: L.clearWordStress,
+                onSelect: () => applyWordStress(word, word.plain),
+            });
+        }
+        if (word) {
+            lyrics.focus({ preventScroll: true });
+            lyrics.setSelectionRange(word.start, word.end);
+        }
+        showContextMenu(at, choices, TS_UI_CLASS, {
+            label: L.wordStress, focus: true, returnFocus,
+            onClose: () => stressButton.setAttribute("aria-expanded", "false"),
+        });
+        stressButton.setAttribute("aria-expanded", "true");
+    }
+
+    function applyWordStress(word, spelling) {
+        if (lyrics.value.slice(word.start, word.end) !== word.word) return;
+        lyrics.focus({ preventScroll: true });
+        lyrics.setSelectionRange(word.start, word.end);
+        if (spelling === word.word) return;
+        // Chromium preserves the textarea's undo history for insertText.
+        if (!doc.execCommand?.("insertText", false, spelling)) {
+            lyrics.setRangeText(spelling, word.start, word.end, "select");
+        }
+        lyrics.setSelectionRange(word.start, word.start + spelling.length);
+        commitLyrics();
+    }
+
+    let wordAtPress = null;
+    stressButton.addEventListener("pointerdown", (event) => {
+        wordAtPress = currentWord(hoverPoint);
+        event.preventDefault();
+    });
+    stressButton.addEventListener("click", (event) => {
+        const box = stressButton.getBoundingClientRect();
+        const word = event.detail ? wordAtPress ?? currentWord(hoverPoint) : currentWord(null);
+        wordAtPress = null;
+        openWordStress({ x: box.left, y: box.bottom + 4 }, word, stressButton);
+    });
+    lyrics.addEventListener("keydown", (event) => {
+        if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === "KeyA") {
+            event.preventDefault();
+            event.stopPropagation();
+            const box = stressButton.getBoundingClientRect();
+            openWordStress({ x: box.left, y: box.bottom + 4 }, currentWord(hoverPoint));
+        } else if (!event.altKey) {
+            hoverPoint = null;
+        }
+    });
 
     // ── сегментные теги ──────────────────────────────────────────────────
     function insertTag(tag) {
@@ -454,8 +580,6 @@ function setupSongCreator(node) {
         event.stopPropagation();
 
         const hasSelection = lyrics.selectionStart !== lyrics.selectionEnd;
-        const probe = toggleStress(lyrics.value, lyrics.selectionStart, lyrics.selectionEnd);
-        const stressLabel = probe?.stressed === false ? L.unstress : L.stress;
 
         showContextMenu({ x: event.clientX, y: event.clientY }, [
             {
@@ -503,22 +627,14 @@ function setupSongCreator(node) {
             },
             { separator: true },
             {
-                label: stressLabel,
-                hint: probe ? L.stressTip : L.stressNone,
-                disabled: !probe,
+                label: L.wordStress,
                 onSelect: () => {
-                    const result = toggleStress(
-                        lyrics.value, lyrics.selectionStart, lyrics.selectionEnd);
-                    if (!result) return;
-                    lyrics.value = result.text;
-                    lyrics.setSelectionRange(result.selectionStart, result.selectionEnd);
-                    lyrics.focus();
-                    commitLyrics();
+                    const point = { x: event.clientX, y: event.clientY };
+                    openWordStress(point, currentWord(point));
                 },
             },
             {
                 label: L.stripStress,
-                hint: L.stressTip,
                 disabled: countStress(lyrics.value) === 0,
                 onSelect: () => {
                     lyrics.value = stripAllStress(lyrics.value);
@@ -529,33 +645,116 @@ function setupSongCreator(node) {
         ], TS_UI_CLASS);
     });
 
-    libButton.addEventListener("click", () => {
-        libWrap.hidden = !libWrap.hidden;
-        if (!libWrap.hidden) library.focusSearch();
-    });
+    let libraryListeners = null;
+    let unmarkLibrary = null;
 
-    vocalButton.addEventListener("click", () => {
+    function syncLibraryTriggers() {
+        libButton.setAttribute("aria-expanded", String(!libWrap.hidden && library.isShowing("style")));
+        vocalButton.setAttribute("aria-expanded", String(!libWrap.hidden && library.isShowing("vocal")));
+    }
+
+    function closeLibrary(restoreFocus = false) {
+        if (libWrap.hidden) return;
+        libWrap.hidden = true;
+        libraryListeners?.abort();
+        libraryListeners = null;
+        unmarkLibrary?.();
+        unmarkLibrary = null;
+        if (libWrap.classList.contains("is-floating")) {
+            libWrap.classList.remove("is-floating");
+            libWrap.removeAttribute("style");
+            right.appendChild(libWrap);
+        }
+        syncLibraryTriggers();
+        if (restoreFocus) {
+            const trigger = library.isShowing("vocal") ? vocalButton : libButton;
+            trigger.focus({ preventScroll: true });
+        }
+    }
+
+    function placeFloatingLibrary() {
+        const view = doc.defaultView;
+        const { left, top, bottom, width } = styleRow.getBoundingClientRect();
+        const edge = 8;
+        const above = top - 2 * edge;
+        const below = view.innerHeight - bottom - 2 * edge;
+        const openBelow = below >= 260 || below >= above;
+        const panelWidth = Math.min(Math.max(width, 260), 480, view.innerWidth - 2 * edge);
+        libWrap.style.width = `${panelWidth}px`;
+        libWrap.style.left = `${Math.max(edge, Math.min(left, view.innerWidth - panelWidth - edge))}px`;
+        libWrap.style.top = openBelow ? `${bottom + edge}px` : "";
+        libWrap.style.bottom = openBelow ? "" : `${view.innerHeight - top + edge}px`;
+        libWrap.style.setProperty("--ts-song-library-height", `${Math.max(0, Math.min(260, openBelow ? below : above))}px`);
+    }
+
+    function openLibrary() {
+        if (libraryListeners) return;
         libWrap.hidden = false;
-        library.showVocals();
-    });
+        libraryListeners = new AbortController();
+        const options = { capture: true, signal: libraryListeners.signal };
+        if (state.fullscreen?.isOpen()) {
+            unmarkLibrary = markOverlayAbove(library.element);
+        } else {
+            libWrap.classList.add("is-floating");
+            doc.body.appendChild(libWrap);
+            placeFloatingLibrary();
+            stopPropagation(libWrap, EDITOR_EVENTS, { signal: libraryListeners.signal });
+            doc.defaultView.addEventListener("resize", placeFloatingLibrary, options);
+            doc.addEventListener("wheel", (event) => {
+                if (!libWrap.contains(event.target)) closeLibrary();
+            }, options);
+        }
+        syncLibraryTriggers();
+        doc.addEventListener("pointerdown", (event) => {
+            const target = event.target;
+            if (!libWrap.contains(target) && !libButton.contains(target) && !vocalButton.contains(target)) {
+                closeLibrary();
+            }
+        }, options);
+        doc.addEventListener("keydown", (event) => {
+            if (event.key !== "Escape" || event.defaultPrevented || doc.querySelector(".ts-song-menu")) return;
+            if (event.target !== doc.body && !container.contains(event.target)
+                && !libWrap.contains(event.target) && !state.fullscreen?.isOpen()) return;
+            event.preventDefault();
+            event.stopPropagation();
+            closeLibrary(true);
+        }, options);
+    }
+
+    function toggleLibrary(tab) {
+        if (!libWrap.hidden && library.isShowing(tab)) {
+            closeLibrary(true);
+            return;
+        }
+        openLibrary();
+        if (tab === "style") library.showStyles();
+        else library.showVocals();
+        library.focusSearch();
+    }
+
+    libButton.addEventListener("click", () => toggleLibrary("style"));
+    vocalButton.addEventListener("click", () => toggleLibrary("vocal"));
+    syncLibraryTriggers();
 
     // ── полноэкранный режим ──────────────────────────────────────────────
     function openEditor() {
         if (state.fullscreen?.isOpen()) return;
+        closeLibrary();
         container.classList.add("is-fullscreen");
-        libWrap.hidden = false;
         state.fullscreen = openFullscreenOverlay(container, {
             label: L.editorTitle,
             closeTitle: L.closeEditor,
             onClose: () => {
+                hideContextMenu();
                 container.classList.remove("is-fullscreen");
-                libWrap.hidden = true;
+                closeLibrary();
                 state.fullscreen = null;
                 // Контент вернулся в ноду — пусть встанет на своё место.
                 shell.appendChild(container);
                 node.setDirtyCanvas?.(true, true);
             },
         });
+        openLibrary();
     }
 
     // Оболочка нужна, чтобы оверлею было куда вернуть содержимое: сам виджет
@@ -565,9 +764,7 @@ function setupSongCreator(node) {
     shell.style.cssText = "width:100%;height:100%;min-height:0;display:flex";
     shell.appendChild(container);
 
-    stopPropagation(shell, [
-        "pointerdown", "pointerup", "mousedown", "mouseup", "wheel", "dblclick", "keydown",
-    ]);
+    stopPropagation(shell, EDITOR_EVENTS);
 
     // Штатные многострочные виджеты заменены нашими полями; `preset` остаётся
     // обычным combo — его обновляет клавиша «R» вместе со всеми остальными, и
@@ -589,8 +786,10 @@ function setupSongCreator(node) {
     function applyPreset(presets) {
         const preset = pickPreset(presets, state.presetName);
         state.vocals = preset?.vocals || [];
+        state.styles = preset?.styles || [];
+        state.languages = preset?.style_languages || [];
         renderTags(preset?.tags || []);
-        library.setStyles(preset?.styles || []);
+        library.setStyles(state.styles, preset?.style_groups, state.languages);
         library.setVocals(state.vocals, preset?.vocal_groups || []);
         library.setActive(styleField.value.trim());
     }
@@ -618,6 +817,8 @@ function setupSongCreator(node) {
     };
 
     node._tsSongCreatorRehydrate = () => {
+        hoverPoint = null;
+        state.pickedVoice = "";
         lyrics.value = String(readValue(node, INPUT_LYRICS, ""));
         styleField.value = String(readValue(node, INPUT_STYLE, ""));
         state.presetName = String(readValue(node, INPUT_PRESET, state.presetName));
@@ -628,6 +829,7 @@ function setupSongCreator(node) {
     const previousRemoved = node.onRemoved;
     node.onRemoved = function onRemoved(...args) {
         hideContextMenu();
+        closeLibrary();
         state.fullscreen?.close();
         return previousRemoved?.apply(this, args);
     };

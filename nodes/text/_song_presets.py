@@ -59,6 +59,17 @@ def _localized(value, fallback: str = "") -> dict[str, str]:
     return {"en": fallback, "ru": fallback}
 
 
+def _named_items(data: dict, key: str) -> list[dict]:
+    items = []
+    for raw in data.get(key) or []:
+        if not isinstance(raw, dict):
+            continue
+        item_id = str(raw.get("id") or "").strip()
+        if item_id:
+            items.append({"id": item_id, "name": _localized(raw.get("name"), item_id)})
+    return items
+
+
 def _validate(data: dict, source: Path) -> dict | None:
     """Пресет либо годный целиком, либо не подключается.
 
@@ -125,15 +136,6 @@ def _validate(data: dict, source: Path) -> dict | None:
                            LOG_PREFIX, source.name, style["id"], style["vocal"])
             style["vocal"] = ""
 
-    groups: list[dict] = []
-    for raw in data.get("vocal_groups") or []:
-        if not isinstance(raw, dict):
-            continue
-        group_id = str(raw.get("id") or "").strip()
-        if not group_id:
-            continue
-        groups.append({"id": group_id, "name": _localized(raw.get("name"), group_id)})
-
     tags: list[dict] = []
     for raw in data.get("tags") or []:
         if not isinstance(raw, dict):
@@ -151,8 +153,10 @@ def _validate(data: dict, source: Path) -> dict | None:
         "notes": str(data.get("notes") or "").strip(),
         "tags": tags,
         "styles": styles,
+        "style_groups": _named_items(data, "style_groups"),
+        "style_languages": _named_items(data, "style_languages"),
         "vocals": vocals,
-        "vocal_groups": groups,
+        "vocal_groups": _named_items(data, "vocal_groups"),
     }
 
 

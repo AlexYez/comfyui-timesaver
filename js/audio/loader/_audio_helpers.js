@@ -75,6 +75,8 @@ const STRINGS = {
         exportSettings: "Export settings",
         fileFormat: "Format",
         mp3Bitrate: "MP3 bitrate (kbps)",
+        saveWorkflowPng: "Save workflow PNG",
+        saveWorkflowPngTip: "Save a waveform image beside each track. Drag the PNG into ComfyUI to reopen the workflow.",
         customColor: "Custom colour",
         fullscreen: "Full screen",
         closeFullscreen: "Close (Esc)",
@@ -127,6 +129,8 @@ const STRINGS = {
         exportSettings: "Настройки экспорта",
         fileFormat: "Формат",
         mp3Bitrate: "Битрейт MP3 (кбит/с)",
+        saveWorkflowPng: "Сохранять workflow в PNG",
+        saveWorkflowPngTip: "Сохраняет картинку звуковой волны рядом с дорожкой. Перетащите PNG в ComfyUI, чтобы открыть workflow.",
         customColor: "Свой цвет",
         fullscreen: "На весь экран",
         closeFullscreen: "Закрыть (Esc)",
@@ -201,16 +205,20 @@ function ensureStyles() {
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
-.ts-audio-loader{width:100%;height:100%;min-height:0;box-sizing:border-box;padding:8px;display:flex;flex-direction:column;gap:8px;color:var(--ts-text);font-family:var(--ts-font);background:var(--ts-bg);border:1px solid var(--ts-border-soft);border-radius:12px;overflow:hidden}
+.ts-audio-loader{width:100%;height:100%;min-height:0;box-sizing:border-box;padding:8px;display:flex;flex-direction:column;gap:8px;color:var(--ts-text);font-family:var(--ts-font);background:var(--ts-bg);border:1px solid var(--ts-border-soft);border-radius:12px;overflow:hidden;container-type:inline-size}
 /* ⚠️ nowrap ОБЯЗАТЕЛЕН во всех рядах, лежащих В ПОТОКЕ панели. Потолок высоты
    виджета читает высоту самой ноды (getMaxHeight ниже), и это безопасно ровно
    до тех пор, пока min-content панели не растёт. Ряд с flex-wrap:wrap при
    сужении переносил кнопки на вторую строку, min-content увеличивался, Vue
    растил ноду под содержимое, потолок читал новую высоту — и нода уезжала
-   вниз, пока её пытались сузить. Сужаться ряды обязаны вбок (min-width:0 +
-   overflow), а не вниз. Тот же инвариант держит канвас волны ниже. */
-.ts-audio-loader__topbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap;min-width:0;overflow:hidden}
-.ts-audio-loader__actions{display:flex;gap:6px;flex-wrap:nowrap;min-width:0}
+   вниз, пока её пытались сузить. На узкой панели меняем подписи на значки
+   и оставляем кнопки и масштаб в одном ряду. */
+.ts-audio-loader__topbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:none;min-width:0}
+.ts-audio-loader__actions{display:flex;align-items:center;gap:6px;flex:none}
+.ts-audio-loader__actions .ts-audio-loader__button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:28px;white-space:nowrap}
+.ts-audio-loader__action-icon{display:none;line-height:0}
+.ts-audio-loader__action-icon svg{fill:none}
+.ts-audio-loader__action-icon .ts-ico-solid{fill:currentColor}
 .ts-audio-loader__swatch{appearance:none;box-sizing:border-box;width:22px;height:22px;min-width:22px;padding:0;flex:none;border:1px solid var(--ts-border-strong);border-radius:50%;background:var(--swatch);cursor:pointer}
 .ts-audio-loader__swatch[aria-pressed=true]{outline:2px solid var(--ts-text);outline-offset:1px}
 .ts-audio-loader__palette{position:fixed;inset:auto;margin:0;padding:10px;border:1px solid var(--ts-border);border-radius:10px;background:var(--ts-surface);color:var(--ts-text)}
@@ -219,6 +227,7 @@ function ensureStyles() {
 .ts-audio-saver__settings-button{font-size:16px;line-height:1}
 .ts-audio-saver__settings label:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px}
 .ts-audio-saver__settings select{color:var(--ts-text);background:var(--ts-surface);border:1px solid var(--ts-border);border-radius:4px;padding:2px 4px}
+.ts-audio-saver__settings input[type=checkbox]{accent-color:var(--ts-accent);margin:0}
 .ts-audio-loader__custom{grid-column:1/-1;position:relative;text-align:center;cursor:pointer}
 .ts-audio-loader__custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .ts-audio-loader__custom:focus-within{outline:2px solid var(--ts-text)}
@@ -231,8 +240,9 @@ function ensureStyles() {
 .ts-audio-loader__meta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center}
 .ts-audio-loader__file{min-width:0;font-size:var(--ts-fs);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ts-audio-loader__status,.ts-audio-loader__stats,.ts-audio-loader__timeline,.ts-audio-loader__crop{font-size:var(--ts-fs-sm);color:var(--ts-muted)}
+.ts-audio-loader__status{grid-column:1/-1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ts-audio-loader__stats{display:inline-flex;gap:10px;flex-wrap:nowrap;justify-content:flex-end;min-width:0;overflow:hidden;white-space:nowrap}
-.ts-audio-loader__wave-wrap{position:relative;flex:1 1 auto;min-height:110px;border-radius:12px;overflow:hidden;border:1px solid var(--ts-border-soft);background:repeating-linear-gradient(90deg,var(--ts-border-soft) 0 1px,transparent 1px 80px),var(--ts-sunken)}
+.ts-audio-loader__wave-wrap{position:relative;flex:1 1 auto;min-height:0;border-radius:12px;overflow:hidden;border:1px solid var(--ts-border-soft);background:repeating-linear-gradient(90deg,var(--ts-border-soft) 0 1px,transparent 1px 80px),var(--ts-sunken)}
 /* Absolute, NOT in-flow: the <canvas> carries an intrinsic pixel height (set
    from its rendered size in drawWaveform). In flow that height became the
    wave-wrap's min-content, which the Nodes 2.0 (Vue) layout grew the node to
@@ -241,9 +251,12 @@ function ensureStyles() {
    min-content, so only the pane's own min-height bounds the node. */
 .ts-audio-loader__canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
 .ts-audio-loader__empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:var(--ts-muted);font-size:var(--ts-fs);pointer-events:none}
-.ts-audio-loader__bottom{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
-.ts-audio-loader__transport{display:flex;align-items:center;gap:6px}
-.ts-audio-loader__play{width:34px;height:34px;border-radius:999px;border:1px solid var(--ts-border);background:var(--ts-surface);color:var(--ts-text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.ts-audio-loader__bottom{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;flex:none}
+.ts-audio-loader__transport{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ts-audio-loader__play{box-sizing:border-box;flex:none;width:34px;height:34px;padding:0;border-radius:999px;border:1px solid var(--ts-border);background:var(--ts-surface);color:var(--ts-text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.ts-audio-loader__timeline,.ts-audio-loader__crop{font-variant-numeric:tabular-nums}
+.ts-audio-loader__crop{min-width:0;justify-self:end;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ts-audio-loader__crop-compact{display:none}
 .ts-audio-loader__play:hover{background:var(--ts-surface-hover);border-color:var(--ts-border-strong)}
 .ts-audio-loader__play.is-active{background:var(--ts-accent);border-color:var(--ts-accent-strong);color:var(--ts-accent-contrast)}
 .ts-audio-loader__play svg{width:14px;height:14px;fill:currentColor;pointer-events:none}
@@ -252,12 +265,13 @@ function ensureStyles() {
 /* File inputs are parked off-screen instead of collapsed to 1x1: some browsers
    refuse a programmatic .click() on a collapsed input (CLAUDE.md 12.5.11). */
 .ts-audio-loader__hidden-input{position:fixed;left:-9999px;top:-9999px;opacity:0;pointer-events:none}
-.ts-audio-loader__zoom-group{display:inline-flex;align-items:stretch;border:1px solid var(--ts-border);border-radius:8px;overflow:hidden;background:var(--ts-surface)}
-.ts-audio-loader__zoom-btn{border:none;background:transparent;color:var(--ts-text);padding:6px 10px;font-size:var(--ts-fs);line-height:1;cursor:pointer;border-radius:0;min-width:32px}
+.ts-audio-loader__zoom-group{display:inline-flex;align-items:stretch;flex:none;min-height:26px;border:1px solid var(--ts-border);border-radius:8px;overflow:hidden;background:var(--ts-surface)}
+.ts-audio-loader__zoom-btn{flex:none;border:none;background:transparent;color:var(--ts-text);padding:6px 8px;font-size:var(--ts-fs);line-height:1;cursor:pointer;border-radius:0;min-width:30px;white-space:nowrap}
 .ts-audio-loader__zoom-btn+.ts-audio-loader__zoom-btn{border-left:1px solid var(--ts-border)}
 .ts-audio-loader__zoom-btn:hover{background:var(--ts-surface-hover)}
+.ts-audio-loader__zoom-btn:focus-visible{outline:2px solid var(--ts-accent);outline-offset:-2px}
 .ts-audio-loader__zoom-btn:disabled{opacity:.35;cursor:not-allowed}
-.ts-audio-loader__zoom-label{display:inline-flex;align-items:center;justify-content:center;padding:0 8px;font-size:var(--ts-fs-sm);color:var(--ts-muted);min-width:48px}
+.ts-audio-loader__zoom-label{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:42px;padding:0 6px;font-size:var(--ts-fs-sm);font-variant-numeric:tabular-nums;color:var(--ts-muted);white-space:nowrap}
 .ts-audio-loader__scrollbar{display:none;height:14px;flex:0 0 14px;background:var(--ts-sunken);border:1px solid var(--ts-border-soft);border-radius:6px;overflow:hidden;position:relative;user-select:none;touch-action:none}
 .ts-audio-loader__scrollbar.is-active{display:block}
 .ts-audio-loader__scrollbar-thumb{position:absolute;top:0;bottom:0;background:var(--ts-border-soft);border:1px solid var(--ts-border);border-radius:5px;min-width:32px;cursor:grab;box-sizing:border-box}
@@ -275,11 +289,42 @@ function ensureStyles() {
     & .ts-audio-loader__meta[data-alert] .ts-audio-loader__status{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
     & .ts-audio-loader__topbar{grid-area:3/3;gap:6px}
     & .ts-audio-loader__empty{padding:4px}
+}
+@container (max-width:600px){
+    .ts-audio-loader__actions .ts-audio-loader__button{width:30px;padding:0}
+    .ts-audio-loader__action-icon{display:inline-block}
+    .ts-audio-loader__action-label,.ts-audio-loader__crop-full{display:none}
+    .ts-audio-loader__crop-compact{display:inline}
+}
+@container (max-width:340px){
+    .ts-audio-loader__topbar,.ts-audio-loader__actions{gap:4px}
+    .ts-audio-loader__transport{gap:4px}
+    .ts-audio-loader__play{width:28px;height:28px}
 }`;
     document.head.appendChild(style);
 }
 
 function stopPropagation(element, events) { events.forEach((name) => element.addEventListener(name, (event) => event.stopPropagation())); }
+
+function setActionButtonFace(button, label, symbol) {
+    const text = document.createElement("span");
+    text.className = "ts-audio-loader__action-label";
+    text.textContent = label;
+    const glyph = document.createElement("span");
+    glyph.className = "ts-audio-loader__action-icon";
+    glyph.innerHTML = icon(symbol);
+    button.setAttribute("aria-label", label);
+    button.replaceChildren(text, glyph);
+}
+
+function createActionButton(label, tooltip, symbol) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "ts-audio-loader__button";
+    button.title = tooltip;
+    setActionButtonFace(button, label, symbol);
+    return button;
+}
 function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
 function formatSeconds(value) {
     const total = Math.max(0, Number(value) || 0);
@@ -480,20 +525,12 @@ export function setupAudioLoader(node) {
     let loadButton = null;
     let recordButton = null;
     if (!isPreviewNode) {
-        loadButton = document.createElement("button");
-        loadButton.className = "ts-audio-loader__button is-primary";
-        loadButton.textContent = L.loadAudio;
-        loadButton.title = L.loadAudioTitle;
-        recordButton = document.createElement("button");
-        recordButton.className = "ts-audio-loader__button";
-        recordButton.textContent = L.startRecord;
-        recordButton.title = L.startRecordTitle;
+        loadButton = createActionButton(L.loadAudio, L.loadAudioTitle, "upload");
+        loadButton.classList.add("is-primary");
+        recordButton = createActionButton(L.startRecord, L.startRecordTitle, "microphone");
         actions.append(loadButton, recordButton);
     }
-    const resetCropButton = document.createElement("button");
-    resetCropButton.className = "ts-audio-loader__button";
-    resetCropButton.textContent = L.resetCrop;
-    resetCropButton.title = L.resetCropTitle;
+    const resetCropButton = createActionButton(L.resetCrop, L.resetCropTitle, "resetTrim");
     actions.append(resetCropButton);
 
     const zoomGroup = document.createElement("div");
@@ -660,25 +697,35 @@ export function setupAudioLoader(node) {
     const transport = document.createElement("div");
     transport.className = "ts-audio-loader__transport";
     const toLoopStartButton = document.createElement("button");
+    toLoopStartButton.type = "button";
     toLoopStartButton.className = "ts-audio-loader__play";
     toLoopStartButton.innerHTML = toLoopStartIcon();
     toLoopStartButton.title = L.toLoopStartTitle;
+    toLoopStartButton.setAttribute("aria-label", L.toLoopStartTitle);
     const playButton = document.createElement("button");
+    playButton.type = "button";
     playButton.className = "ts-audio-loader__play";
     playButton.innerHTML = playIcon();
     playButton.title = L.playTitle;
+    playButton.setAttribute("aria-label", L.playTitle);
     const loopButton = document.createElement("button");
+    loopButton.type = "button";
     loopButton.className = "ts-audio-loader__play";
     loopButton.innerHTML = loopIcon();
     loopButton.title = L.loopTitle;
+    loopButton.setAttribute("aria-label", L.loopTitle);
     const timelineLabel = document.createElement("div");
     timelineLabel.className = "ts-audio-loader__timeline";
     timelineLabel.textContent = "00:00.00 / 00:00.00";
     transport.append(toLoopStartButton, playButton, loopButton, timelineLabel);
     const cropLabel = document.createElement("div");
     cropLabel.className = "ts-audio-loader__crop";
-    cropLabel.textContent = L.cropFull;
-    bottom.append(transport, document.createElement("div"), cropLabel);
+    const cropFullLabel = document.createElement("span");
+    cropFullLabel.className = "ts-audio-loader__crop-full";
+    const cropCompactLabel = document.createElement("span");
+    cropCompactLabel.className = "ts-audio-loader__crop-compact";
+    cropLabel.append(cropFullLabel, cropCompactLabel);
+    bottom.append(transport, cropLabel);
     container.append(topbar, meta, waveWrap, scrollbar, bottom);
 
     stopPropagation(container, ["pointerdown", "pointerup", "mousedown", "mouseup", "mousemove", "wheel", "click", "dblclick", "contextmenu"]);
@@ -852,8 +899,11 @@ export function setupAudioLoader(node) {
     }
     function updateModeButtons() {
         if (!recordButton) return;
+        const label = state.isRecording ? L.stopRecord : L.startRecord;
+        if (recordButton.getAttribute("aria-label") === label) return;
         recordButton.classList.toggle("is-danger", state.isRecording);
-        recordButton.textContent = state.isRecording ? L.stopRecord : L.startRecord;
+        recordButton.title = state.isRecording ? L.stopRecord : L.startRecordTitle;
+        setActionButtonFace(recordButton, label, state.isRecording ? "stop" : "microphone");
     }
     function updateCanvasCursor(pointerSeconds = null) {
         if (state.dragMode === "left" || state.dragMode === "right") {
@@ -870,8 +920,6 @@ export function setupAudioLoader(node) {
         fileLabel.textContent = state.filename || L.noFile;
         statusLabel.textContent = state.status;
         if (isSaver) {
-            fileLabel.title = state.filename;
-            statusLabel.title = state.status;
             meta.toggleAttribute("data-alert", state.status === L.autoplayBlocked || state.status === L.codecUnavailable);
         }
         // Файл с провода (TS Batch Source) главнее выбранного в ноде.
@@ -879,15 +927,19 @@ export function setupAudioLoader(node) {
             fileLabel.textContent = L.wiredName(wired.file);
             statusLabel.textContent = L.wiredStatus;
         }
+        fileLabel.title = fileLabel.textContent;
+        statusLabel.title = statusLabel.textContent;
         empty.textContent = state.isLoading ? L.loadingWaveform : state.status;
         empty.style.display = state.peaks.length > 0 ? "none" : "flex";
         const activeMedia = getActiveMedia();
         timelineLabel.textContent = `${formatSeconds(activeMedia?.currentTime || 0)} / ${formatSeconds(state.duration)}`;
         const bounds = getSelectionBounds();
-        const cropDuration = Math.max(0, bounds.right - bounds.left);
-        cropLabel.textContent = state.duration > 0
-            ? L.cropRange(formatSeconds(bounds.left), formatSeconds(bounds.right), formatSeconds(cropDuration))
-            : L.cropFull;
+        const from = formatSeconds(bounds.left);
+        const to = formatSeconds(bounds.right);
+        const length = formatSeconds(Math.max(0, bounds.right - bounds.left));
+        cropFullLabel.textContent = state.duration > 0 ? L.cropRange(from, to, length) : L.cropFull;
+        cropCompactLabel.textContent = state.duration > 0 ? `${from}–${to} · ${length}` : L.cropFull;
+        cropLabel.title = cropFullLabel.textContent;
         stats.innerHTML = "";
         const items = [];
         if (state.mediaType) items.push(state.mediaType === "video" ? L.statsVideoAudio : L.statsAudio);
@@ -901,6 +953,7 @@ export function setupAudioLoader(node) {
         });
         playButton.innerHTML = isAnyMediaPlaying() ? pauseIcon() : playIcon();
         loopButton.classList.toggle("is-active", state.isLooping);
+        loopButton.setAttribute("aria-pressed", String(state.isLooping));
         updateModeButtons();
     }
     function syncWidgets() {
