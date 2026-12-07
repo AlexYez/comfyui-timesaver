@@ -215,6 +215,7 @@ function ensureStyles() {
    и оставляем кнопки и масштаб в одном ряду. */
 .ts-audio-loader__topbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:none;min-width:0}
 .ts-audio-loader__actions{display:flex;align-items:center;gap:6px;flex:none}
+.ts-audio-loader__source-actions{margin-inline-end:auto}
 .ts-audio-loader__actions .ts-audio-loader__button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:28px;white-space:nowrap}
 .ts-audio-loader__action-icon{display:none;line-height:0}
 .ts-audio-loader__action-icon svg{fill:none}
@@ -525,10 +526,13 @@ export function setupAudioLoader(node) {
     let loadButton = null;
     let recordButton = null;
     if (!isPreviewNode) {
+        const sourceActions = document.createElement("div");
+        sourceActions.className = "ts-audio-loader__actions ts-audio-loader__source-actions";
         loadButton = createActionButton(L.loadAudio, L.loadAudioTitle, "upload");
         loadButton.classList.add("is-primary");
         recordButton = createActionButton(L.startRecord, L.startRecordTitle, "microphone");
-        actions.append(loadButton, recordButton);
+        sourceActions.append(loadButton, recordButton);
+        topbar.append(sourceActions);
     }
     const resetCropButton = createActionButton(L.resetCrop, L.resetCropTitle, "resetTrim");
     actions.append(resetCropButton);

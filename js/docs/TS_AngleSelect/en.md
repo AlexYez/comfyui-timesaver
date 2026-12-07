@@ -18,6 +18,12 @@ and nothing else. It reads like a fragment because it is one: the LoRA learned
 these exact words next to the upstream node that emits them, and prettier
 English breaks the conditioning. The `<sks>` token has to be there.
 
+**Qwen Image 2.1 QMA** emits prompts with the `<qma>` trigger, such as
+`<qma> right side view eye-level shot medium shot`. Apply the QMA LoRA to
+Qwen Image 2.1 and connect a source image in your editing workflow. Camera
+directions are relative to the source camera.
+[QMA Camera Angles model card](https://huggingface.co/gribbliest/qwen-image-2.1-qma-camera-angles#how-to-prompt)
+
 **Presets are plain JSON**, one file per model in `nodes/text/angle_presets`.
 A preset says what template to fill and which phrase belongs to each camera
 position, so supporting a new model is a new file rather than a code change. A
@@ -32,9 +38,8 @@ Three.js ships with the pack and loads **only when this node appears** — it is
 deliberately kept out of the web folder, because ComfyUI imports every script in
 there on page load and nobody should pay for a 3D library they never use.
 
-**Use when:** re-shooting the same subject from another angle with Qwen-Image-Edit
-and the Multiple-Angles LoRA, or building a turnaround by stepping through the
-eight rotations.
+**Use when:** re-shooting a subject from another angle or building a turnaround
+by stepping through the eight rotations.
 
 ---
 

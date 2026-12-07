@@ -2,7 +2,7 @@
 
 **Full screen.** The top-right button opens the waveform in the pack's shared fullscreen editor. Drag to select a range, adjust zoom and press Space to listen. Esc or the close button returns the panel to the node, preserving the crop and zoom.
 
-**Fit** shows the entire waveform and keeps your selection. **Reset Crop** selects the entire file. In narrow nodes, Load Audio, Record and Reset Crop appear as icons with tooltips.
+Load Audio and Record are on the left above the waveform. **Fit** shows the entire waveform and keeps your selection. **Reset Crop** selects the entire file. In narrow nodes, Load Audio, Record and Reset Crop appear as icons with tooltips.
 
 The audio loader you'd build yourself if you had time. Loads audio from any media (mp3/wav/mp4/mov/…), shows a real waveform, lets you crop visually by dragging on the waveform, and can even record from the microphone right inside the node. Outputs the `AUDIO` waveform, a whole-second `duration` int and an exact `duration_seconds` float.
 

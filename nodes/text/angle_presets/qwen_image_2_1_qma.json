@@ -1,0 +1,29 @@
+{
+  "name": "Qwen Image 2.1 QMA",
+  "order": 20,
+  "model": "Qwen Image 2.1 + QMA Camera Angles LoRA",
+  "notes": "Camera directions are relative to the source camera. Use the QMA LoRA with a source image in a Qwen Image 2.1 editing workflow.",
+  "template": "{trigger} {horizontal} {height} {framing}",
+  "trigger": "<qma>",
+  "horizontal": {
+    "0": "front view",
+    "45": "front-right quarter view",
+    "90": "right side view",
+    "135": "back-right quarter view",
+    "180": "back view",
+    "225": "back-left quarter view",
+    "270": "left side view",
+    "315": "front-left quarter view"
+  },
+  "height": {
+    "low": "low-angle shot",
+    "eye-level": "eye-level shot",
+    "elevated": "elevated shot",
+    "high": "high-angle shot"
+  },
+  "framing": {
+    "wide": "wide shot",
+    "medium": "medium shot",
+    "close-up": "close-up"
+  }
+}
