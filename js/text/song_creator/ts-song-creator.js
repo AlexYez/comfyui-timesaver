@@ -28,8 +28,8 @@ import {
 } from "../../_theme.js";
 import { addResizableDomWidget, getWidget, hideWidget } from "../../_dom_widget.js";
 import { markOverlayAbove, openFullscreenOverlay } from "../../_fullscreen.js";
-import { countStress, stripAllStress, wordStressChoices } from "./_song_stress.js";
-import { textOffsetAtPoint } from "./_song_text_hit.js";
+import { countStress, stripAllStress } from "./_song_stress.js";
+import { attachWordStressEditor } from "./_song_stress_editor.js";
 import {
     contains, currentStyle, replaceSegment, setStyleLanguage, styleLanguage, styleWithVoice, swapLibraryStyle,
 } from "./_song_compose.js";
@@ -86,10 +86,6 @@ const STRINGS = {
         cut: "Cut",
         paste: "Paste",
         selectAll: "Select all",
-        wordStress: "Word stress",
-        wordStressTip: "Double-click a word, place the caret in it, or point at it, then click here. Alt+A also opens the menu.",
-        wordStressNone: "Select one word, place the caret inside it, or point at it.",
-        clearWordStress: "Without stress",
         stripStress: "Remove every stress mark",
         clipboardDenied: "The browser did not allow reading the clipboard",
         lines: (n) => `${n} line${n === 1 ? "" : "s"}`,
@@ -126,10 +122,6 @@ const STRINGS = {
         cut: "Вырезать",
         paste: "Вставить",
         selectAll: "Выделить всё",
-        wordStress: "Ударение в слове",
-        wordStressTip: "Выделите слово двойным кликом, поставьте в него курсор или наведите на него. Затем нажмите эту кнопку или Alt+A.",
-        wordStressNone: "Выделите одно слово, поставьте в него курсор или наведите на него.",
-        clearWordStress: "Без ударения",
         stripStress: "Убрать все ударения",
         clipboardDenied: "Браузер не дал прочитать буфер обмена",
         lines: (n) => `${n} стр.`,
@@ -233,20 +225,6 @@ const STYLE_TEXT = `
 .ts-song.is-fullscreen .ts-song__libwrap{flex:2 1 auto;height:auto;min-height:200px}
 .ts-song.is-fullscreen .ts-song-lib{position:static;max-height:none;height:100%;
     box-shadow:none}
-/* Контекстное меню живёт в body — у него свой блок правил. */
-.ts-song-menu{position:fixed;min-width:190px;min-height:40px;padding:4px;
-    max-height:calc(100vh - 8px);overflow-y:auto;box-sizing:border-box;
-    border-radius:var(--ts-radius);border:1px solid var(--ts-border);
-    background:var(--ts-elevated);box-shadow:0 10px 30px rgba(0,0,0,.45);
-    font-family:var(--ts-font);display:flex;flex-direction:column;gap:1px}
-.ts-song-menu__item{display:block;width:100%;text-align:left;padding:6px 10px;
-    border:0;border-radius:var(--ts-radius-sm);background:transparent;color:var(--ts-text);
-    font-size:var(--ts-fs-sm);cursor:pointer}
-.ts-song-menu__item:hover:not(:disabled){background:var(--ts-accent-soft);color:var(--ts-accent)}
-.ts-song-menu__item[aria-checked="true"]{background:var(--ts-accent-soft);color:var(--ts-accent)}
-.ts-song-menu__item:focus-visible{outline:2px solid var(--ts-accent);outline-offset:-2px}
-.ts-song-menu__item:disabled{color:var(--ts-faint);cursor:default}
-.ts-song-menu__sep{height:1px;margin:3px 4px;background:var(--ts-border)}
 `;
 
 function ensureStyles() {
@@ -304,16 +282,6 @@ function setupSongCreator(node) {
     tags.className = "ts-song__tags";
     tags.title = L.tagsTip;
 
-    const stressButton = doc.createElement("button");
-    stressButton.type = "button";
-    stressButton.className = "ts-ui-btn ts-ui-btn--ghost ts-song__stress";
-    stressButton.textContent = "А́";
-    stressButton.title = L.wordStressTip;
-    stressButton.setAttribute("aria-label", L.wordStress);
-    stressButton.setAttribute("aria-haspopup", "menu");
-    stressButton.setAttribute("aria-expanded", "false");
-    bar.append(tags, stressButton);
-
     // Кнопка редактора — в собственной строке `ts-ui-launchbar`, как её и
     // задумала тема (эталон — TS LaMa Cleanup). В ряду с тегами она делила с
     // ними ширину и разъезжалась.
@@ -335,6 +303,8 @@ function setupSongCreator(node) {
     lyrics.className = "ts-ui-textarea ts-song__lyrics";
     lyrics.placeholder = L.lyricsPlaceholder;
     lyrics.spellcheck = false;
+    const wordStress = attachWordStressEditor(lyrics, "ts-ui-btn ts-ui-btn--ghost ts-song__stress");
+    bar.append(tags, wordStress.button);
     left.append(lyrics);
 
     const right = doc.createElement("div");
@@ -460,87 +430,8 @@ function setupSongCreator(node) {
         stressStatus.textContent = stressed ? L.stressCount(stressed) : "";
     }
 
-    let hoverPoint = null;
-    lyrics.addEventListener("input", () => {
-        hoverPoint = null;
-        commitLyrics();
-    });
+    lyrics.addEventListener("input", commitLyrics);
     styleField.addEventListener("input", commitStyle);
-
-    lyrics.addEventListener("pointermove", (event) => {
-        if (event.pointerType === "mouse" || event.pointerType === "pen") {
-            hoverPoint = { x: event.clientX, y: event.clientY };
-        }
-    });
-    lyrics.addEventListener("pointerdown", () => { hoverPoint = null; });
-    lyrics.addEventListener("scroll", () => { hoverPoint = null; });
-
-    function currentWord(point) {
-        const start = lyrics.selectionStart;
-        const end = lyrics.selectionEnd;
-        if (start !== end) return wordStressChoices(lyrics.value, start, end);
-        const offset = textOffsetAtPoint(lyrics, point);
-        return (offset === null ? null : wordStressChoices(lyrics.value, offset))
-            ?? wordStressChoices(lyrics.value, start);
-    }
-
-    function openWordStress(at, word, returnFocus = lyrics) {
-        const choices = word?.variants.map((variant) => ({
-            label: variant,
-            selected: variant === word.word,
-            onSelect: () => applyWordStress(word, variant),
-        })) || [{ label: L.wordStressNone, disabled: true }];
-        if (word && word.word !== word.plain) {
-            choices.push({ separator: true }, {
-                label: L.clearWordStress,
-                onSelect: () => applyWordStress(word, word.plain),
-            });
-        }
-        if (word) {
-            lyrics.focus({ preventScroll: true });
-            lyrics.setSelectionRange(word.start, word.end);
-        }
-        showContextMenu(at, choices, TS_UI_CLASS, {
-            label: L.wordStress, focus: true, returnFocus,
-            onClose: () => stressButton.setAttribute("aria-expanded", "false"),
-        });
-        stressButton.setAttribute("aria-expanded", "true");
-    }
-
-    function applyWordStress(word, spelling) {
-        if (lyrics.value.slice(word.start, word.end) !== word.word) return;
-        lyrics.focus({ preventScroll: true });
-        lyrics.setSelectionRange(word.start, word.end);
-        if (spelling === word.word) return;
-        // Chromium preserves the textarea's undo history for insertText.
-        if (!doc.execCommand?.("insertText", false, spelling)) {
-            lyrics.setRangeText(spelling, word.start, word.end, "select");
-        }
-        lyrics.setSelectionRange(word.start, word.start + spelling.length);
-        commitLyrics();
-    }
-
-    let wordAtPress = null;
-    stressButton.addEventListener("pointerdown", (event) => {
-        wordAtPress = currentWord(hoverPoint);
-        event.preventDefault();
-    });
-    stressButton.addEventListener("click", (event) => {
-        const box = stressButton.getBoundingClientRect();
-        const word = event.detail ? wordAtPress ?? currentWord(hoverPoint) : currentWord(null);
-        wordAtPress = null;
-        openWordStress({ x: box.left, y: box.bottom + 4 }, word, stressButton);
-    });
-    lyrics.addEventListener("keydown", (event) => {
-        if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === "KeyA") {
-            event.preventDefault();
-            event.stopPropagation();
-            const box = stressButton.getBoundingClientRect();
-            openWordStress({ x: box.left, y: box.bottom + 4 }, currentWord(hoverPoint));
-        } else if (!event.altKey) {
-            hoverPoint = null;
-        }
-    });
 
     // ── сегментные теги ──────────────────────────────────────────────────
     function insertTag(tag) {
@@ -627,11 +518,8 @@ function setupSongCreator(node) {
             },
             { separator: true },
             {
-                label: L.wordStress,
-                onSelect: () => {
-                    const point = { x: event.clientX, y: event.clientY };
-                    openWordStress(point, currentWord(point));
-                },
+                label: wordStress.label,
+                onSelect: () => wordStress.openAt({ x: event.clientX, y: event.clientY }),
             },
             {
                 label: L.stripStress,
@@ -817,7 +705,7 @@ function setupSongCreator(node) {
     };
 
     node._tsSongCreatorRehydrate = () => {
-        hoverPoint = null;
+        wordStress.reset();
         state.pickedVoice = "";
         lyrics.value = String(readValue(node, INPUT_LYRICS, ""));
         styleField.value = String(readValue(node, INPUT_STYLE, ""));
@@ -828,6 +716,7 @@ function setupSongCreator(node) {
 
     const previousRemoved = node.onRemoved;
     node.onRemoved = function onRemoved(...args) {
+        wordStress.dispose();
         hideContextMenu();
         closeLibrary();
         state.fullscreen?.close();

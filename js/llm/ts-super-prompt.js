@@ -8,13 +8,14 @@
 //   • compact toolbar (~30px): attach button (shows mini thumbnail when set),
 //     high-quality toggle, preset select, record button, AI prompt button;
 //   • prompt textarea (flex: 1, the main UI surface);
-//   • thin status / progress strip (~16px).
+//   • compact status / progress strip with the text stress control.
 
 import { app } from "/scripts/app.js";
 import { api } from "/scripts/api.js";
 
 import { TS_UI_CLASS, ensureThemeStyles, pickLocaleStrings } from "../_theme.js";
 import { addResizableDomWidget, hideWidget } from "../_dom_widget.js";
+import { attachWordStressEditor } from "../text/song_creator/_song_stress_editor.js";
 import { ENHANCE_WIDGET, attachPromptWire } from "./_prompt_wire.js";
 // The pack already has one drag-and-drop service, and it is the one that
 // knows how an Artius card, an OS file and a ComfyUI preview each arrive —
@@ -95,6 +96,7 @@ const STYLE_TEXT = `
 .ts-sp__btn:hover:not(:disabled){background:var(--ts-accent-soft);border-color:var(--ts-accent-line)}
 .ts-sp__btn:active:not(:disabled){transform:translateY(1px)}
 .ts-sp__btn:disabled{opacity:.5;cursor:not-allowed}
+.ts-sp__btn--stress{width:24px;height:20px;font-weight:600}
 .ts-sp__btn svg{width:14px;height:14px;display:block;fill:none;stroke:currentColor;
     stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* Red here is semantic (mic is live), so it stays red — but routed through the
@@ -732,6 +734,7 @@ function setupSuperPrompt(node) {
     textarea.className = "ts-sp__textarea";
     textarea.placeholder = L.placeholder;
     textarea.spellcheck = false;
+    const wordStress = attachWordStressEditor(textarea, "ts-sp__btn ts-sp__btn--stress");
 
     // -------- Status row --------
     const statusRow = doc.createElement("div");
@@ -744,7 +747,7 @@ function setupSuperPrompt(node) {
     const progressFill = doc.createElement("div");
     progressFill.className = "ts-sp__progress-fill";
     progress.appendChild(progressFill);
-    statusRow.append(statusText, progress);
+    statusRow.append(statusText, progress, wordStress.button);
 
     // Hidden file input for the attach picker.
     const fileInput = doc.createElement("input");
@@ -825,6 +828,7 @@ function setupSuperPrompt(node) {
     // explicit pull-through point.
     function syncUiFromWidgets() {
         if (disposed) return;
+        wordStress.reset();
         textarea.value = String(getWidgetValue(node, TEXT_WIDGET, "") || "");
         refreshVoiceHqToggle();
         refreshAiHqToggle();
@@ -2003,6 +2007,7 @@ function setupSuperPrompt(node) {
             if (idx >= 0) node.widgets.splice(idx, 1);
         }
         promptWire.dispose();
+        wordStress.dispose();
         container.remove();
         // Detach onConfigure wrapper + sync-handle so a fresh setupSuperPrompt
         // can install its own without stacking wrappers.

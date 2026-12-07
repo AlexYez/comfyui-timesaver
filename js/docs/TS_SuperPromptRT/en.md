@@ -1,5 +1,7 @@
 # TS Super Prompt RT
 
+**Word stress.** Double-click a word, place the caret in it, or hover over it. Click **А́** or press **Alt+A** to choose a stress position or remove an existing mark. The edit is saved in the node's prompt field.
+
 The **15 existing presets** keep their names and order; 14 have refreshed
 instructions and settings for small E2B/E4B models. There are no extra Gemma entries.
 OCR transcribes, translation translates, image/video prompts preserve the brief,

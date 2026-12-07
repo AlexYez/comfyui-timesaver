@@ -1,8 +1,10 @@
 # TS Remove Background
 
-State-of-the-art background removal via BiRefNet. Outputs the cut-out image, an alpha mask, and a "mask preview" image. Options: model picker (HR-matting / general / portrait / DIS), `process_resolution` (with `use_custom_resolution` override), `precision` (auto/fp16/fp32), `mask_blur`, `mask_offset`, `invert_output`, `temporal_smooth` for video (`none`/`median3`/`ema` with `ema_alpha`), background mode (Alpha / colour via the COLOR widget). v9.4 cleanup removed the unstable `refine_foreground` option.
+Removes the background from images or frame sequences. Outputs an image with a transparent or solid background, a foreground mask, and an RGB mask preview.
 
-**Use when:** isolating subjects, building product shots, or feeding clean alpha masks into compositing nodes.
+Select `BiRefNet V2 DIS5K` in the `model` menu. This option requires a ComfyUI core with native BiRefNet V2 support. On first run, the node downloads `birefnet_v2_dis5k_bf16.safetensors` to `models/background_removal`. You can also place the file there manually. Existing BiRefNet variants continue to use `models/BiRefNet`. [Comfy-Org weights](https://huggingface.co/Comfy-Org/BiRefNet-v2) · [Native V2 support](https://github.com/Comfy-Org/ComfyUI/pull/18240)
+
+V2 processes one frame at a time at 1024 × 1024 by default and returns masks at the source frame size. It uses BF16 on supported devices or FP32. Blur, boundary offset, inversion, and temporal smoothing are applied to the segmentation mask.
 
 ---
 

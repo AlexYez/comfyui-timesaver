@@ -197,6 +197,7 @@ PINNED_REVISIONS = {
     "ZhengPeng7/BiRefNet_lite": "7838f1c3472f827cd8ce13ab5ccc2ce48077360f",
     "ZhengPeng7/BiRefNet_lite-2K": "67d658fa863b1e716c3854270645e68860007d0e",
     "ZhengPeng7/BiRefNet_lite-matting": "99c33412e3f58e1f33187abdc8c435c645243690",
+    "Comfy-Org/BiRefNet-v2": "e24ccf50277839b93bf534a2447f33fc2d141d8e",
     "hustvl/vitmatte-small-composition-1k": "6a58ad7646403c1df626fbd746900aec7361ea1d",
     "hustvl/vitmatte-base-composition-1k": "bf486d01a7d9e3dbcc8400f7942835caf0eaf76e",
     "hustvl/vitmatte-small-distinctions-646": "6a0e75d7214b01f4d1163ede0f15b23afbbd480b",

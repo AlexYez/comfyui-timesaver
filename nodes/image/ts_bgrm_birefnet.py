@@ -30,10 +30,10 @@ from ._image_utils import (  # noqa: F401
     _get_target_device,
     _resolve_dtype,
     _safe_empty_cache,
-    is_out_of_memory_error,
     _temporal_smooth_alphas,
     _update_progress,
     hex_to_rgba,
+    is_out_of_memory_error,
     pil2tensor,
     tensor2pil,
 )
@@ -193,6 +193,11 @@ MODEL_CONFIG = {
         "max_res": 2048,
         "min_res": 512,
     },
+    "BiRefNet V2 DIS5K": {
+        "repo_id": "Comfy-Org/BiRefNet-v2",
+        "native_weights": "background_removal/birefnet_v2_dis5k_bf16.safetensors",
+        "default_res": 1024,
+    },
 }
 
 # Utility functions
@@ -233,6 +238,29 @@ def _resolve_birefnet_dtype(target_device, precision: str) -> "torch.dtype":
                 _LOG_PREFIX,
             )
         return torch.float16
+    return dtype
+
+
+def _birefnet_v2_class():
+    try:
+        from comfy.background_removal.birefnet_v2 import BiRefNetV2
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"comfy.background_removal", "comfy.background_removal.birefnet_v2"}:
+            raise
+        raise RuntimeError(
+            "BiRefNet V2 requires a ComfyUI core with native BiRefNet V2 support (PR #18240). "
+            "Update ComfyUI or select a BiRefNet V1 model."
+        ) from exc
+    return BiRefNetV2
+
+
+def _resolve_birefnet_v2_dtype(target_device, precision):
+    from comfy import model_management
+
+    bf16 = precision != "fp32" and model_management.should_use_bf16(target_device)
+    dtype = torch.bfloat16 if bf16 else torch.float32
+    if precision == "fp16" or (precision == "bf16" and not bf16):
+        logger.warning("%s BiRefNet V2 uses BF16 or FP32; %s selected for this device.", _LOG_PREFIX, dtype)
     return dtype
 
 
@@ -440,6 +468,7 @@ def _resolve_birefnet_cache_dir() -> str:
 class BiRefNetModel:
     def __init__(self):
         self.model = None
+        self.native_patcher = None
         self.current_model_version = None
         self.current_device = None
         self.current_dtype = None
@@ -478,6 +507,11 @@ class BiRefNetModel:
         return None
 
     def check_model_cache(self, model_name):
+        native_weights = MODEL_CONFIG[model_name].get("native_weights")
+        if native_weights:
+            path = self._find_native_weights(native_weights)
+            return (True, "Model cache verified") if path else (False, f"Missing {os.path.basename(native_weights)}")
+
         cache_dir = self.get_cache_dir(model_name)
         if not os.path.exists(cache_dir):
             return False, "Model directory not found"
@@ -493,6 +527,44 @@ class BiRefNetModel:
         if not os.path.isfile(os.path.join(cache_dir, "BiRefNet_config.py")):
             return False, "Missing BiRefNet_config.py"
         return True, "Model cache verified"
+
+    @staticmethod
+    def _find_native_weights(repo_path):
+        filename = os.path.basename(repo_path)
+        path = folder_paths.get_full_path("background_removal", filename)
+        if path is not None:
+            return path
+        for candidate in folder_paths.get_filename_list("background_removal"):
+            if os.path.basename(candidate) == filename:
+                path = folder_paths.get_full_path("background_removal", candidate)
+                if path is not None:
+                    return path
+        return None
+
+    def _download_native_weights(self, config, progress_bar, start_step, end_step):
+        _birefnet_v2_class()  # Check the backend before downloading large weights.
+        repo_id = config["repo_id"]
+        repo_path = config["native_weights"]
+        folder = folder_paths.get_folder_paths("background_removal")[0]
+        # The repository already has a background_removal directory. Use its parent
+        # for the usual layout, or keep the subdirectory inside a custom model folder.
+        local_dir = os.path.dirname(folder) if os.path.basename(folder) == os.path.dirname(repo_path) else folder
+        try:
+            _update_progress(progress_bar, start_step)
+            snapshot_download_resilient(
+                repo_id=repo_id,
+                local_dir=local_dir,
+                revision=require_pinned_revision(repo_id),
+                allow_patterns=[repo_path],
+                log=logger,
+                log_prefix=_LOG_PREFIX,
+            )
+            if not os.path.isfile(os.path.join(local_dir, repo_path)):
+                raise FileNotFoundError(repo_path)
+            _update_progress(progress_bar, end_step)
+            return True, f"Downloaded from {repo_id}"
+        except Exception as exc:
+            return False, f"Error downloading {repo_path} from {repo_id}: {exc}"
 
     def download_model(self, model_name, progress_bar=None, start_step=5, end_step=30):
         """Download a BiRefNet variant.
@@ -510,6 +582,9 @@ class BiRefNetModel:
         speedup.
         """
         config = MODEL_CONFIG[model_name]
+        if config.get("native_weights"):
+            return self._download_native_weights(config, progress_bar, start_step, end_step)
+
         cache_dir = self.get_cache_dir(model_name)
         primary_repo = str(config.get("repo_id") or "")
         fallback_repo = config.get("fallback_repo_id")
@@ -610,7 +685,9 @@ class BiRefNetModel:
 
     def clear_model(self):
         if self.model is not None:
-            self.model.cpu()
+            if self.native_patcher is None:
+                self.model.cpu()
+            self.native_patcher = None
             del self.model
             self.model = None
             self.current_model_version = None
@@ -618,6 +695,24 @@ class BiRefNetModel:
             self.current_dtype = None
             _safe_empty_cache()
             logger.info("%s Model cleared from memory", _LOG_PREFIX)
+
+    def _load_native_model(self, repo_path, target_device, target_dtype):
+        from comfy import model_patcher, ops, storage
+        from comfy.utils import load_torch_file
+
+        model_class = _birefnet_v2_class()
+        weights_path = self._find_native_weights(repo_path)
+        if weights_path is None:
+            raise FileNotFoundError(f"Put {os.path.basename(repo_path)} in models/background_removal.")
+        offload_device = torch.device("cpu")
+        model = model_class(dtype=target_dtype, device=offload_device, operations=ops.manual_cast)
+        weights = load_torch_file(weights_path, safe_load=True)
+        patcher = model_patcher.CoreModelPatcher(
+            model, target_device, offload_device, fast_disk=storage.state_dict_fast_disk(weights)
+        )
+        model.load_state_dict(weights, strict=True, assign=patcher.is_dynamic())
+        self.model = model.eval()
+        self.native_patcher = patcher
 
     def load_model(self, model_name, progress_bar=None, start_step=30, end_step=55, target_device=None, target_dtype=None):
         if target_device is None:
@@ -633,6 +728,16 @@ class BiRefNetModel:
             or self.current_dtype != target_dtype
         ):
             self.clear_model()
+
+            native_weights = MODEL_CONFIG[model_name].get("native_weights")
+            if native_weights:
+                _update_progress(progress_bar, start_step)
+                self._load_native_model(native_weights, target_device, target_dtype)
+                self.current_model_version = model_name
+                self.current_device = target_device_key
+                self.current_dtype = target_dtype
+                _update_progress(progress_bar, end_step)
+                return
 
             cache_dir = self.get_cache_dir(model_name)
             model_path = self._find_model_py(cache_dir)
@@ -747,6 +852,18 @@ class BiRefNetModel:
             raise ValueError(f"Expected IMAGE tensor [B, H, W, C>=3], got {tuple(image_chunk.shape)}")
 
         _, height, width, _ = image_chunk.shape
+        if self.native_patcher is not None:
+            from comfy.clip_model import clip_preprocess
+
+            pixels = clip_preprocess(
+                image_chunk[..., :3].to(device=target_device, dtype=torch.float32),
+                size=process_res, mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225], crop=False,
+            ).to(target_dtype)
+            with torch.inference_mode():
+                logits = self.model(pixel_values=pixels).float()
+                logits = F.interpolate(logits, size=(height, width), mode="bicubic", align_corners=False)
+                return logits.sigmoid().squeeze(1).cpu()
+
         input_tensor = image_chunk[..., :3].detach().movedim(-1, 1).to(
             device=target_device,
             dtype=target_dtype,
@@ -807,6 +924,12 @@ class BiRefNetModel:
             if target_dtype is None:
                 target_dtype = _target_dtype(target_device)
             chunk_size = _estimate_inference_chunk_size(batch_size, process_res, target_device)
+            if self.native_patcher is not None:
+                from comfy import model_management
+
+                # The native Remove Background node runs V2 one image at a time.
+                model_management.load_model_gpu(self.native_patcher)
+                chunk_size = 1
 
             if progress_bar is not None:
                 try:
@@ -885,15 +1008,15 @@ class TS_BGRM_BiRefNet(IO.ComfyNode):
         tooltips = {
             "enable": "Enable or disable the background removal process. If disabled, the original image will be passed through.",
             "image": "Input image to be processed for background removal.",
-            "model": "Select the BiRefNet model variant to use.",
+            "model": "BiRefNet V2 DIS5K uses birefnet_v2_dis5k_bf16.safetensors from models/background_removal. It downloads automatically and requires a ComfyUI core with native BiRefNet V2 support. Older variants use models/BiRefNet.",
             "use_custom_resolution": "Enable to use a custom resolution specified below. If disabled, the model's default resolution will be used.",
-            "process_resolution": "The resolution for processing the image. It will be adjusted to the nearest multiple of 64.",
+            "process_resolution": "Custom processing resolution, rounded down to a multiple of 64.",
             "mask_blur": "Specify the amount of blur to apply to the mask edges (0 for no blur, higher values for more blur).",
             "mask_offset": "Adjust the mask boundary (positive values expand the mask, negative values shrink it).",
             "invert_output": "Enable to invert both the image and mask output (useful for certain effects).",
             "background": "Choose background type: Alpha (transparent) or Color (custom background color).",
             "background_color": "Background color when 'background' is set to 'Color'. COLOR widget supports precise eyedropper picking.",
-            "precision": "Inference precision on CUDA. 'auto' picks bf16 on Ampere+ (more numerically robust) and fp16 elsewhere. Force 'fp32' for diagnostics. CPU always runs fp32.",
+            "precision": "V2 runs in BF16 when supported, otherwise FP32. V1 uses FP16 on CUDA by default. Choose FP32 to force full precision.",
             "temporal_smooth": "Smooth alpha across frames to reduce 'boiling' edges in video. 'median3' (default) kills random 1-frame flicker; 'median5' is stronger (2-frame lag at clip boundaries); 'ema_causal' is causal averaging (no lag, can blur fast motion); 'off' disables. No-op for single images. Adds ~N*H*W*4 bytes RAM during the pass.",
             "ema_alpha": "Strength of the causal EMA when temporal_smooth = 'ema_causal'. Higher = more smoothing (more lag for moving objects); lower = closer to the raw per-frame alpha.",
         }
@@ -1004,7 +1127,10 @@ class TS_BGRM_BiRefNet(IO.ComfyNode):
                 logger.info("%s Model files downloaded successfully", _LOG_PREFIX)
 
             target_device = _get_target_device()
-            target_dtype = _resolve_birefnet_dtype(target_device, precision)
+            if model_config.get("native_weights"):
+                target_dtype = _resolve_birefnet_v2_dtype(target_device, precision)
+            else:
+                target_dtype = _resolve_birefnet_dtype(target_device, precision)
             logger.info(
                 "%s Processing device: %s precision=%s dtype=%s",
                 _LOG_PREFIX, _format_device_label(target_device),

@@ -14,6 +14,29 @@
 
 import { markOverlayAbove } from "../../_fullscreen.js";
 
+function ensureMenuStyles() {
+    const id = "ts-song-menu-style";
+    if (document.getElementById(id)) return;
+    const style = document.createElement("style");
+    style.id = id;
+    style.textContent = `
+.ts-song-menu{position:fixed;min-width:190px;min-height:40px;padding:4px;
+    max-height:calc(100vh - 8px);overflow-y:auto;box-sizing:border-box;
+    border-radius:var(--ts-radius);border:1px solid var(--ts-border);
+    background:var(--ts-elevated);box-shadow:0 10px 30px rgba(0,0,0,.45);
+    font-family:var(--ts-font);display:flex;flex-direction:column;gap:1px}
+.ts-song-menu__item{display:block;width:100%;text-align:left;padding:6px 10px;
+    border:0;border-radius:var(--ts-radius-sm);background:transparent;color:var(--ts-text);
+    font-size:var(--ts-fs-sm);cursor:pointer}
+.ts-song-menu__item:hover:not(:disabled){background:var(--ts-accent-soft);color:var(--ts-accent)}
+.ts-song-menu__item[aria-checked="true"]{background:var(--ts-accent-soft);color:var(--ts-accent)}
+.ts-song-menu__item:focus-visible{outline:2px solid var(--ts-accent);outline-offset:-2px}
+.ts-song-menu__item:disabled{color:var(--ts-faint);cursor:default}
+.ts-song-menu__sep{height:1px;margin:3px 4px;background:var(--ts-border)}
+`;
+    document.head.appendChild(style);
+}
+
 /** Один экземпляр меню на страницу. */
 let openMenu = null;
 let menuDismiss = null;
@@ -55,6 +78,7 @@ function onDocumentKeyDown(event) {
  */
 export function showContextMenu(at, items, scopeClass = "ts-ui", options = {}) {
     closeOpenMenu();
+    ensureMenuStyles();
 
     const menu = document.createElement("div");
     menu.className = `${scopeClass} ts-song-menu`;
@@ -125,6 +149,9 @@ export function showContextMenu(at, items, scopeClass = "ts-ui", options = {}) {
             buttons[(index + step + buttons.length) % buttons.length]?.focus({ preventScroll: true });
         });
     }
+    return () => {
+        if (openMenu === menu) closeOpenMenu();
+    };
 }
 
 /** Закрыть меню снаружи — например, когда нода уходит с холста. */
