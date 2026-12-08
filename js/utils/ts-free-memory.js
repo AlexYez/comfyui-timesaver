@@ -25,9 +25,15 @@ import { describeResult } from "./_free_memory.js";
 
 const SETTING_ID = "TS.FreeMemoryButton";
 const BUTTON_CLASS = "ts-free-memory-button";
+const ICON_CLASS = "ts-free-memory-icon";
 /** Класс на <html>: пока он стоит, кнопки нет. */
 const HIDDEN_CLASS = "ts-free-memory-off";
 const STYLE_ID = "ts-free-memory-styles";
+const MEMORY_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+    stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2.5" y="4.5" width="19" height="9" rx="2"/>
+    <path d="M7 8v2m5-2v2m5-2v2M6.5 13.5v2m11-2v2M12 13.5v7m-3-3 3 3 3-3"/>
+</svg>`;
 
 const STRINGS = {
     en: {
@@ -72,9 +78,12 @@ function ensureStyles() {
     if (document.getElementById(STYLE_ID)) return;
     const style = document.createElement("style");
     style.id = STYLE_ID;
-    // Только видимость: вид кнопки — забота самой панели ComfyUI, чтобы наша
-    // стояла в ряду как родная.
-    style.textContent = `.${HIDDEN_CLASS} .${BUTTON_CLASS}{display:none !important}`;
+    style.textContent = `
+.${HIDDEN_CLASS} .${BUTTON_CLASS}{display:none !important}
+.${BUTTON_CLASS}{aspect-ratio:1;padding-inline:0}
+.${ICON_CLASS}{display:inline-block;flex:none;inline-size:1.125rem;block-size:1.125rem;
+  background-color:currentColor;mask:url("data:image/svg+xml,${encodeURIComponent(MEMORY_ICON)}") center/contain no-repeat}
+`;
     document.head.appendChild(style);
 }
 
@@ -151,15 +160,14 @@ app.registerExtension({
         {
             id: "TS.FreeMemory",
             label: t.label,
-            icon: "pi pi-eraser",
+            icon: ICON_CLASS,
             function: freeMemory,
         },
     ],
     actionBarButtons: [
         {
-            icon: "pi pi-eraser",
-            label: t.label,
-            tooltip: t.tooltip,
+            icon: ICON_CLASS,
+            tooltip: `${t.label}. ${t.tooltip}`,
             class: BUTTON_CLASS,
             onClick: freeMemory,
         },
