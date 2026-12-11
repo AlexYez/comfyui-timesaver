@@ -6,6 +6,7 @@ on:
       - master
     paths:
       - "pyproject.toml"
+      - ".github/workflows/publish_action.yml"
 
 jobs:
   publish-node:
@@ -18,12 +19,8 @@ jobs:
           # Нужна история: версия сравнивается с состоянием ДО этого пуша.
           fetch-depth: 0
       - name: Did the version change?
-        # ⚠️ Триггер — любая правка pyproject.toml, а реестр не принимает одну
-        # версию дважды. Правка зависимостей без бампа запускала публикацию той
-        # же версии, и прогон краснел. Публикуем, только если `version` сменилась
-        # относительно состояния до пуша (`github.event.before`, а если его нет —
-        # предыдущий коммит). Ручной запуск (workflow_dispatch) публикует всегда:
-        # это осознанное действие владельца, например повтор упавшей выкладки.
+        # Compare with the actual previous tip. A history rewrite can leave it
+        # outside the checkout, and HEAD^ can have an older package version.
         id: version
         shell: bash
         env:
@@ -40,16 +37,27 @@ jobs:
             exit 0
           fi
           base="$BEFORE"
-          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] \
-              || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
-            base="HEAD^"
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+            echo "::notice::No previous branch tip. Use the manual workflow for an initial publication."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
-          before="$(git show "${base}:pyproject.toml" 2>/dev/null | read_version 2>/dev/null || true)"
+          if ! git cat-file -e "${base}^{commit}" 2>/dev/null &&
+            ! git fetch --no-tags --depth=1 origin "$base"; then
+            echo "::warning::Could not fetch the previous branch tip. Automatic publication skipped."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! before="$(git show "${base}:pyproject.toml" | read_version)"; then
+            echo "::warning::Could not read the previous version. Automatic publication skipped."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ "$now" != "$before" ]; then
-            echo "Version ${before:-<none>} -> $now: publishing"
+            echo "Version $before -> $now: publishing"
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Version is still $now: pyproject.toml changed without a bump, nothing to publish"
+            echo "Version is still $now. Nothing to publish."
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Publish Custom Node
