@@ -37,6 +37,10 @@ Open a node’s help in ComfyUI for its inputs and options. The same [English an
 
 Some nodes need model weights, an optional Python package or a separately installed application. Check the node's input tooltips and follow any dependency message in the ComfyUI console. If a node is missing, look for `[TS Timesaver]` in that console. Start ComfyUI with `TS_VERBOSE_STARTUP=1` for the full registration report. See [package metadata](pyproject.toml) for version and dependency details.
 
+## License
+
+The original Timesaver code and assets owned by AlexYez are available for noncommercial use, modification, and redistribution. Commercial use requires separate permission from the copyright holder. Bundled third-party components, models and SDKs follow their own license terms. [PolyForm Noncommercial 1.0.0](LICENSE.txt)
+
 ## На русском
 
 Timesaver добавляет ноды обработки изображений, видео, звука и промптов, а также инструменты для работы с графом.
@@ -47,4 +51,4 @@ Timesaver добавляет ноды обработки изображений,
 
 Для ручного обновления выполните `git pull --ff-only` в папке пака, установите обновлённые зависимости тем же Python и перезапустите ComfyUI. Для отдельных нод могут понадобиться модели, дополнительные пакеты или внешние приложения. Смотрите подсказки к входам и сообщения в консоли ComfyUI. Если нода не появилась, найдите в консоли `[TS Timesaver]`. Флаг окружения `TS_VERBOSE_STARTUP=1` включает полный отчёт регистрации при запуске.
 
-Код распространяется по лицензии [MIT](LICENSE.txt). У сторонних моделей, SDK и приложений собственные условия.
+Авторский код и материалы Timesaver, права на которые принадлежат AlexYez, можно использовать, изменять и распространять в некоммерческих целях. Для коммерческого использования требуется отдельное разрешение правообладателя. У сторонних компонентов, моделей и SDK действуют собственные лицензии. [PolyForm Noncommercial 1.0.0](LICENSE.txt)
