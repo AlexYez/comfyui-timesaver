@@ -15,6 +15,7 @@ Nodes 2.0 (проверено).
 
 from __future__ import annotations
 
+from itertools import chain
 import logging
 import os
 from pathlib import Path
@@ -42,6 +43,18 @@ def _preview_path() -> Path:
     temp = Path(folder_paths.get_temp_directory())
     temp.mkdir(parents=True, exist_ok=True)
     return temp / f"ts_video_preview_{uuid4().hex}.mp4"
+
+
+def _resolve_size_tokens(prefix, frames):
+    if "%width%" not in prefix and "%height%" not in prefix:
+        return prefix, frames
+    iterator = iter(frames)
+    first = next(iterator, None)
+    if first is None:
+        raise RuntimeError(f"{LOG_PREFIX} Nothing to save: no frames were produced.")
+    height, width = first.shape[:2]
+    prefix = prefix.replace("%width%", str(width)).replace("%height%", str(height))
+    return prefix, chain((first,), iterator)
 
 
 class TS_VideoSaver(IO.ComfyNode):
@@ -219,7 +232,8 @@ class TS_VideoSaver(IO.ComfyNode):
         preview: str = "auto",
         hdr_image=None,
     ) -> IO.NodeOutput:
-        from ._encode import output_path, write_video
+        from ..._file_output import publish_new
+        from ._encode import output_candidates, write_video
         from ._formats import get_format
 
         choice = format if isinstance(format, dict) else {"format": str(format or DEFAULT_FORMAT)}
@@ -253,26 +267,40 @@ class TS_VideoSaver(IO.ComfyNode):
         if audio is None and images is None:
             audio = cls._video_audio(video)
 
-        target, filename, subfolder = output_path(filename_prefix, fmt.extension)
+        filename_prefix, frames = _resolve_size_tokens(filename_prefix, frames)
+        candidates = output_candidates(filename_prefix, fmt.extension)
+        target, subfolder = next(candidates)
         metadata = cls._metadata() if save_metadata else None
         wants_proxy = preview != "off" and not fmt.browser_playable
         progress = cls._progress(frame_count, with_proxy=wants_proxy)
 
-        result = write_video(
-            frames,
-            path=target,
-            format_key=format_key,
-            quality_key=quality_key,
-            profile=profile,
-            ten_bit=ten_bit,
-            fps=float(fps),
-            audio=audio,
-            frame_count=frame_count,
-            metadata=metadata,
-            use_hardware=(encoder == "hardware if available"),
-            on_frame=progress,
-        )
+        temp = target.with_name(f".ts-video-{uuid4().hex}.{fmt.extension}")
+        try:
+            result = write_video(
+                frames,
+                path=temp,
+                format_key=format_key,
+                quality_key=quality_key,
+                profile=profile,
+                ten_bit=ten_bit,
+                fps=float(fps),
+                audio=audio,
+                frame_count=frame_count,
+                metadata=metadata,
+                use_hardware=(encoder == "hardware if available"),
+                on_frame=progress,
+            )
 
+            while True:
+                try:
+                    publish_new(temp, target)
+                    break
+                except FileExistsError:
+                    target, subfolder = next(candidates)
+        finally:
+            temp.unlink(missing_ok=True)
+
+        filename = target.name
         # ⚠️ Два адреса в одной посылке, и путать их нельзя. Верхний уровень —
         # то, что ОТКРЫВАЕТ ПЛЕЕР (для ProRes это маленькая копия); ключи
         # saved_* — то, что действительно сохранено, и именно их берут кнопки
@@ -325,8 +353,7 @@ class TS_VideoSaver(IO.ComfyNode):
         EXR и маленькое превью пишутся за ОДИН проход по кадрам: источником
         может быть поток из файла, который второй раз не перемотать.
         """
-        from ._decode import iter_frames
-        from ._encode import (_linear_frames, downscale_frames, exr_sequence_pass,
+        from ._encode import (downscale_frames, exr_sequence_pass,
                               output_sequence_path, write_proxy)
 
         source, frame_count = cls._sequence_source(images, hdr_image, video, fps)
@@ -337,13 +364,14 @@ class TS_VideoSaver(IO.ComfyNode):
             logger.warning("%s An EXR sequence carries no audio track; the audio input "
                            "is used for the preview only.", LOG_PREFIX)
 
+        filename_prefix, source = _resolve_size_tokens(filename_prefix, source)
         folder, stem, subfolder = output_sequence_path(filename_prefix)
         wants_proxy = preview != "off"
         progress = cls._progress(frame_count, with_proxy=wants_proxy)
 
         result: dict = {}
         preview_frames = exr_sequence_pass(
-            source, folder=folder, stem=stem, half=half, result=result, on_frame=progress)
+            source, folder=folder, stem=stem, half=half, result=result, reserved=True, on_frame=progress)
 
         proxy = None
         if wants_proxy:
@@ -399,7 +427,6 @@ class TS_VideoSaver(IO.ComfyNode):
     @classmethod
     def _sequence_source(cls, images, hdr_image, video, fps: float):
         """Откуда брать кадры для EXR. Мастер важнее обычной картинки."""
-        from ._decode import iter_frames
         from ._encode import _linear_frames
 
         tensor = getattr(hdr_image, "tensor", None)

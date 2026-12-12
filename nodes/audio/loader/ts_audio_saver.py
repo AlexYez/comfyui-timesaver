@@ -10,6 +10,7 @@ from comfy.cli_args import args
 from comfy_api.v0_0_2 import IO
 
 from ..._ffmpeg import require_ffmpeg
+from ..._file_output import publish_new as _publish_track
 from ..._shared import expand_date_tokens
 from ._audio_helpers import _build_peaks_from_audio_tensor
 from ._audio_workflow_preview import preview_settings, save_preview
@@ -17,19 +18,6 @@ from ._audio_workflow_preview import preview_settings, save_preview
 _CODECS = {"WAV": ["-c:a", "pcm_s16le"], "FLAC": ["-c:a", "flac", "-sample_fmt", "s32"],
            "MP3": ["-c:a", "libmp3lame"]}
 _MP3_BITRATES = ("320", "256", "192", "128")
-
-
-def _publish_track(temp, target):
-    # Windows rename is atomic and refuses an existing name.
-    if os.name == "nt":
-        os.rename(temp, target)
-        return
-    target.touch(exist_ok=False)
-    try:
-        os.replace(temp, target)
-    except BaseException:
-        target.unlink(missing_ok=True)
-        raise
 
 
 def _write_track(track, rate, fmt, prefix, output_rate, codec_args, preview=None):

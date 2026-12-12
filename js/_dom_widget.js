@@ -121,10 +121,6 @@ function isSerializableWidget(widget) {
     return true;
 }
 
-function serializableWidgetCount(node) {
-    return (node?.widgets || []).filter(isSerializableWidget).length;
-}
-
 /**
  * The value kind a widget accepts, from its STABLE LiteGraph type.
  *
@@ -488,6 +484,13 @@ export function hideWidget(node, name, options = {}) {
                 .filter(isSerializableWidget)
                 .map((w) => w.name);
         }
+        // The native multiline setter can register a Vue control on every
+        // write, even after removal. Keep its value off the retired textarea.
+        if (widget.type === "customtext" && widget.element?.tagName === "TEXTAREA" && widget.options) {
+            let value = widget.value;
+            widget.options.getValue = () => value;
+            widget.options.setValue = (next) => { value = String(next ?? ""); };
+        }
         node.properties = node.properties || {};
         // Restore the value from properties when present (widgets_values dropped
         // it on reload because the widget was removed before save); otherwise
@@ -502,12 +505,17 @@ export function hideWidget(node, name, options = {}) {
         }
         widget.hidden = true;
         widget.serialize = true;
-        // Stash so getWidget() keeps finding it, then remove from node.widgets so
-        // the Vue grid renders NO row for it (kills the height-stealing phantom).
+        // Keep the execution value, then detach the widget from the renderer.
         node._tsHiddenWidgets = node._tsHiddenWidgets || {};
         node._tsHiddenWidgets[name] = widget;
-        const wi = node.widgets.indexOf(widget);
-        if (wi >= 0) node.widgets.splice(wi, 1);
+        if (typeof node.removeWidget === "function") {
+            // Nodes 2.0 also keeps a widget registry. Splicing the legacy array
+            // leaves the registered control visible over our custom editor.
+            node.removeWidget(widget);
+        } else {
+            const index = node.widgets.indexOf(widget);
+            if (index >= 0) node.widgets.splice(index, 1);
+        }
         installNodeHooks(node);
     }
     if (keepInput) {

@@ -1,5 +1,7 @@
 # TS Video Saver
 
+Use `video/%width%x%height%/clip` in **filename_prefix** to group results by the first output frame’s dimensions. Concurrent saves receive distinct numbers. Audio follows the actual frame count. For unsupported channel layouts, extra channels contribute equally to the left and right mix.
+
 Use **ProRes / MOV → 4444** or **4444 XQ** for transparent video. **EXR** sequences also retain alpha. MP4 and ProRes 422 profiles write opaque video.
 
 Writes frames to a video file and plays the result in the node. Format and quality are named in words — **MP4 / H.264** with draft…lossless, **MP4 / H.265** — about half the size at the same quality, with an optional 10-bit — or **MOV / ProRes** with the usual Proxy…4444 XQ profiles — not in encoder flags. Audio is muxed **in the same pass, into the same file**: no temporary WAV, no second ffmpeg run, no `-audio` duplicate on disk.

@@ -974,16 +974,23 @@ def _save_to_output(working_path: str, suggested_name: str) -> web.StreamRespons
     output_root = _output_root() / OUTPUT_SUBDIR
     output_root.mkdir(parents=True, exist_ok=True)
     timestamp = time.strftime("%Y%m%d_%H%M%S")
-    counter = 0
-    while True:
-        suffix = f"_{counter:03d}" if counter else ""
-        candidate = output_root / f"{OUTPUT_NAME_TAG}_{timestamp}{suffix}.png"
-        if not candidate.exists():
-            break
-        counter += 1
-        if counter > 9999:
+    from ..._file_output import publish_new
+
+    temp = output_root / f".cleanup-{uuid.uuid4().hex}.tmp"
+    try:
+        shutil.copy2(working_path, temp)
+        for counter in range(10000):
+            suffix = f"_{counter:03d}" if counter else ""
+            candidate = output_root / f"{OUTPUT_NAME_TAG}_{timestamp}{suffix}.png"
+            try:
+                publish_new(temp, candidate)
+                break
+            except FileExistsError:
+                continue
+        else:
             return web.json_response({"error": "Failed to allocate output filename."}, status=500)
-    shutil.copy2(working_path, candidate)
+    finally:
+        temp.unlink(missing_ok=True)
     _log_info(f"Saved cleaned image to: {candidate}")
     return web.json_response(
         {

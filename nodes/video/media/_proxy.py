@@ -44,6 +44,10 @@ _SUFFIX = ".proxy.mp4"
 #: Идёт ли сейчас сборка и насколько далеко зашла: ключ файла -> состояние.
 #: Живёт в модуле, а не на классе ноды — V3 запрещает писать в атрибуты класса.
 _jobs: dict[str, dict] = {}
+_errors: dict[str, str] = {}
+_MAX_ERRORS = 64
+_PROGRESS_TIMEOUT = 300
+_STDERR_LIMIT = 16384
 
 
 def browser_playable(codec: str | None) -> bool:
@@ -65,8 +69,8 @@ def status(source: str | os.PathLike[str]) -> dict:
         return {"state": "building", "progress": float(job.get("progress", 0.0))}
     if target.is_file() and target.stat().st_size > 0:
         return {"state": "ready", "progress": 1.0}
-    if job is not None and job.get("error"):
-        return {"state": "failed", "progress": 0.0, "error": str(job["error"])}
+    if key in _errors:
+        return {"state": "failed", "progress": 0.0, "error": _errors[key]}
     return {"state": "absent", "progress": 0.0}
 
 
@@ -102,6 +106,14 @@ def _command(ffmpeg: str, source: str, target: str) -> list[str]:
     ]
 
 
+async def _stderr_tail(stream):
+    tail = bytearray()
+    while chunk := await stream.read(8192):
+        tail.extend(chunk)
+        del tail[:-_STDERR_LIMIT]
+    return tail.decode("utf-8", "replace").strip()
+
+
 async def _run(source: str, target: Path, duration: float, job: dict) -> None:
     """Собрать копию, обновляя прогресс по ходу дела."""
     ffmpeg = require_ffmpeg()
@@ -115,28 +127,43 @@ async def _run(source: str, target: Path, duration: float, job: dict) -> None:
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
+    diagnostics = asyncio.create_task(_stderr_tail(process.stderr))
     try:
-        assert process.stdout is not None
-        async for raw in process.stdout:
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + _PROGRESS_TIMEOUT
+        last_time = None
+        while raw := await asyncio.wait_for(process.stdout.readline(), deadline - loop.time()):
             line = raw.decode("utf-8", "replace").strip()
-            if not line.startswith("out_time_us=") or duration <= 0:
+            if not line.startswith("out_time_us="):
                 continue
             try:
                 seconds = int(line.split("=", 1)[1]) / 1_000_000.0
             except ValueError:
                 continue
-            job["progress"] = max(0.0, min(0.999, seconds / duration))
-        await process.wait()
+            if last_time is None or seconds > last_time:
+                last_time = seconds
+                deadline = loop.time() + _PROGRESS_TIMEOUT
+            if duration > 0:
+                job["progress"] = max(0.0, min(0.999, seconds / duration))
+        await asyncio.wait_for(process.wait(), _PROGRESS_TIMEOUT)
+        details = await diagnostics
         if process.returncode != 0:
-            details = (await process.stderr.read()).decode("utf-8", "replace").strip()
             raise RuntimeError(details.splitlines()[-1] if details else
                                f"ffmpeg exited with {process.returncode}")
         os.replace(tmp, target)
         job["progress"] = 1.0
+    except asyncio.TimeoutError as error:
+        raise RuntimeError("FFmpeg stopped reporting progress.") from error
     finally:
         if process.returncode is None:
-            process.kill()
+            try:
+                process.kill()
+            except ProcessLookupError:
+                pass
+            # Drain buffered progress too, otherwise wait() can hang after cancellation.
+            await process.stdout.read()
             await process.wait()
+        await asyncio.gather(diagnostics, return_exceptions=True)
         try:
             tmp.unlink()
         except OSError:
@@ -153,20 +180,28 @@ async def build(source: str, duration: float) -> dict:
     if current["state"] in ("ready", "building"):
         return current
 
-    job: dict = {"state": "building", "progress": 0.0, "error": None}
-    _jobs[key] = job
     target = proxy_file(source)
+    _errors.pop(key, None)
+    job: dict = {"state": "building", "progress": 0.0}
+    _jobs[key] = job
 
     async def worker() -> None:
         try:
             await _run(source, target, float(duration), job)
-            job["state"] = "ready"
             logger.info("%s preview copy ready for %s", LOG_PREFIX, safe_log_path(source))
         except Exception as error:          # noqa: BLE001 - причина уходит в интерфейс
-            job["state"] = "failed"
-            job["error"] = str(error)
+            _errors[key] = str(error)
+            if len(_errors) > _MAX_ERRORS:
+                _errors.pop(next(iter(_errors)))
             logger.warning("%s preview copy failed for %s: %s",
                            LOG_PREFIX, safe_log_path(source), error)
 
-    job["task"] = asyncio.create_task(worker())
+    def finished(task):
+        if _jobs.get(key) is job:
+            _jobs.pop(key)
+        job.pop("task", None)
+
+    task = asyncio.create_task(worker())
+    job["task"] = task
+    task.add_done_callback(finished)
     return {"state": "building", "progress": 0.0}

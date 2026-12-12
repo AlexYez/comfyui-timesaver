@@ -29,7 +29,6 @@ node_id: TS_SuperPrompt
 from __future__ import annotations
 
 import asyncio
-import json
 import uuid
 from pathlib import Path
 from typing import Any
@@ -179,6 +178,7 @@ MAX_INPUT_MEGAPIXELS = 1.0
 # ninety frames would spend its entire context on pictures and have none left
 # for the idea.
 MAX_REFERENCE_FRAMES = 4
+_REFERENCE_GATE = asyncio.Semaphore(2)
 
 
 def _fit_megapixels(image, max_megapixels: float = MAX_INPUT_MEGAPIXELS):
@@ -387,6 +387,8 @@ async def preload_endpoint(request: web.Request) -> web.StreamResponse:
     except Exception:
         data = {}
 
+    if not isinstance(data, dict):
+        return web.json_response({"error": "Expected a JSON object."}, status=400)
     name = _resolve_voice_model(data.get("high_quality"), data.get("model", ACTIVE_MODEL))
     force = bool(data.get("force", False))
 
@@ -465,6 +467,8 @@ async def cancel_endpoint(request: web.Request) -> web.StreamResponse:
         data = await request.json()
     except Exception:                       # noqa: BLE001 - пустое тело тоже ответ
         data = {}
+    if not isinstance(data, dict):
+        return web.json_response({"error": "Expected a JSON object."}, status=400)
     operation_id = str(data.get("operation_id") or "")
     if not cancel_operation(operation_id):
         return web.json_response({"ok": False, "error": "operation_id is required."},
@@ -477,11 +481,11 @@ async def cancel_endpoint(request: web.Request) -> web.StreamResponse:
 async def enhance_endpoint(request: web.Request) -> web.StreamResponse:
     try:
         data = await request.json()
-    except json.JSONDecodeError:
+    except (ValueError, TypeError):
         return web.json_response({"error": "Invalid JSON body."}, status=400)
-    except Exception:
-        data = {}
 
+    if not isinstance(data, dict):
+        return web.json_response({"error": "Expected a JSON object."}, status=400)
     text = str(data.get("text") or "")
     if len(text) > ENHANCE_MAX_TEXT_LEN:
         return web.json_response(
@@ -518,8 +522,6 @@ async def enhance_endpoint(request: web.Request) -> web.StreamResponse:
             str(data.get("attached_image") or ""),
             str(data.get("attached_image_2") or ""),
         ]
-    images = _load_attached_images(*wanted[:MAX_REFERENCE_FRAMES])
-    image_pil = images or None
 
     # Racy fast-fail for obviously-busy Qwen. Internal _generate_with_qwen still
     # acquires MODEL_LOCK with proper blocking, so this only spares the caller
@@ -529,6 +531,12 @@ async def enhance_endpoint(request: web.Request) -> web.StreamResponse:
             {"error": "Qwen is busy with another request."},
             status=429,
         )
+
+    image_pil = None
+    if any(wanted):
+        async with _REFERENCE_GATE:
+            images = await asyncio.to_thread(_load_attached_images, *wanted[:MAX_REFERENCE_FRAMES])
+            image_pil = images or None
 
     operation_id = str(data.get("operation_id") or "")
     # A caller with a "generate again" button sends the seed it just bumped, so

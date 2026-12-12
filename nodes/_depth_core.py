@@ -31,10 +31,10 @@ LOG_PREFIX = "[TS Depth]"
 
 # --- VideoDepthAnything model import (multi-path for legacy installs) ---
 try:
-    from .video_depth_anything.video_depth import VideoDepthAnything, _preprocess_frames_gpu
+    from .video_depth_anything.video_depth import VideoDepthAnything, _compute_resize_target, _preprocess_frames_gpu
 except ImportError:
     try:
-        from video_depth_anything.video_depth import VideoDepthAnything, _preprocess_frames_gpu
+        from video_depth_anything.video_depth import VideoDepthAnything, _compute_resize_target, _preprocess_frames_gpu
     except ImportError as e:
         logger.error("%s CRITICAL IMPORT ERROR: Could not import VideoDepthAnything model: %s", LOG_PREFIX, e)
         VideoDepthAnything = None
@@ -998,17 +998,6 @@ def run_depth(
         effective_input_size = adjusted
     effective_input_size = max(14, effective_input_size)
 
-    # Compute resize target (lower_bound, keep aspect ratio, multiple of 14).
-    scale_h = effective_input_size / proc_h
-    scale_w = effective_input_size / proc_w
-    scale = max(scale_h, scale_w)
-    target_h = max(14, round((proc_h * scale) / 14) * 14)
-    target_w = max(14, round((proc_w * scale) / 14) * 14)
-    if target_h < effective_input_size:
-        target_h = ((effective_input_size + 13) // 14) * 14
-    if target_w < effective_input_size:
-        target_w = ((effective_input_size + 13) // 14) * 14
-
     # --- GPU preprocess + inference with OOM-retry ---
     # On 4K inputs the very first inference call sometimes still OOMs even
     # after the sub-batching above (depends on what else is resident in
@@ -1069,7 +1058,6 @@ def run_depth(
     depth_raw = None
     last_error: Exception | None = None
     attempt_input_size = effective_input_size
-    attempt_target_h, attempt_target_w = target_h, target_w
 
     def _is_cuda_memory_error(err: BaseException) -> bool:
         """Recognise CUDA-allocator failures beyond plain OutOfMemoryError.
@@ -1123,14 +1111,9 @@ def run_depth(
                 # Свой размер, посчитанный выше: пропорции кадра как есть.
                 attempt_target_h, attempt_target_w = single_targets[attempt_idx]
             else:
-                # Recompute resize target for this attempt's input_size.
-                scale = max(attempt_input_size / proc_h, attempt_input_size / proc_w)
-                attempt_target_h = max(14, round((proc_h * scale) / 14) * 14)
-                attempt_target_w = max(14, round((proc_w * scale) / 14) * 14)
-                if attempt_target_h < attempt_input_size:
-                    attempt_target_h = ((attempt_input_size + 13) // 14) * 14
-                if attempt_target_w < attempt_input_size:
-                    attempt_target_w = ((attempt_input_size + 13) // 14) * 14
+                attempt_target_h, attempt_target_w = _compute_resize_target(
+                    proc_h, proc_w, attempt_input_size
+                )
 
             try:
                 logger.info(

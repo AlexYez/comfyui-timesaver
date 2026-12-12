@@ -196,10 +196,12 @@ function setupResolutionSelector(node) {
         const alpha = sharedGetWidget(this, INPUT_PRESERVE_ALPHA);
         const values = info?.widgets_values;
         if (alpha && Array.isArray(values)) {
-            // Before the ratio widget was detached, the saved array started
-            // with the aspect-ratio string. Its last boolean is original_aspect.
-            const at = this.widgets.indexOf(alpha);
-            alpha.value = typeof values[0] === "number" && values[at] === true;
+            // A legacy array includes the detached ratio. Never interpret
+            // original_aspect as alpha in saves predating preserve_alpha.
+            const at = typeof values[0] === "number"
+                ? this.widgets.indexOf(alpha)
+                : this._tsWidgetOrder?.indexOf(INPUT_PRESERVE_ALPHA);
+            alpha.value = at >= 0 && values[at] === true;
         }
         return result;
     };

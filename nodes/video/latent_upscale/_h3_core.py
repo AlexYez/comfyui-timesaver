@@ -45,7 +45,6 @@ import math
 import os
 import re
 from contextlib import contextmanager
-from enum import Enum
 
 import torch
 import torch.nn as nn

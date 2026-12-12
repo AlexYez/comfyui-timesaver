@@ -12,9 +12,11 @@
  * его не дали, пункт честно говорит об этом, а не делает вид, что вставил.
  */
 
+import { ensureThemeStyles } from "../../_theme.js";
 import { markOverlayAbove } from "../../_fullscreen.js";
 
 function ensureMenuStyles() {
+    ensureThemeStyles();
     const id = "ts-song-menu-style";
     if (document.getElementById(id)) return;
     const style = document.createElement("style");

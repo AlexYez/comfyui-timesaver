@@ -157,12 +157,19 @@ export function sortGroups(groups, mode = SORT_POSITION) {
             return left === right ? byTitle(a, b) : left.localeCompare(right);
         });
     }
-    return rows.sort((a, b) => {
-        const dy = (a.y ?? 0) - (b.y ?? 0);
-        if (Math.abs(dy) > 1) return dy;
-        const dx = (a.x ?? 0) - (b.x ?? 0);
-        return dx !== 0 ? dx : byTitle(a, b);
-    });
+    // Anchor each row at its top edge. Pairwise tolerances are non-transitive.
+    rows.sort((a, b) => (a.y ?? 0) - (b.y ?? 0));
+    const ordered = [];
+    for (let start = 0; start < rows.length;) {
+        const top = rows[start].y ?? 0;
+        let end = start + 1;
+        while (end < rows.length && (rows[end].y ?? 0) <= top + 1) end++;
+        const row = rows.slice(start, end);
+        row.sort((a, b) => (a.x ?? 0) - (b.x ?? 0) || byTitle(a, b));
+        ordered.push(...row);
+        start = end;
+    }
+    return ordered;
 }
 
 /** How many rows are in each state, for the counter under the list. */

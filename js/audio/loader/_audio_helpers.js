@@ -780,9 +780,6 @@ export function setupAudioLoader(node) {
         if (state.duration <= 0) return 0;
         return state.duration / Math.max(MIN_ZOOM, state.zoom);
     }
-    function getViewEndSeconds() {
-        return state.viewStartSeconds + getViewSeconds();
-    }
     function clampViewStart() {
         // Skip clamping until duration is known — otherwise a restored
         // viewStart from node.properties would be zeroed by maxStart=0 during

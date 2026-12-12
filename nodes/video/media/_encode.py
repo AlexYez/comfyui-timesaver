@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Iterable, Iterator, Mapping
 
 from ._common import LOG_PREFIX, safe_log_path
-from ._formats import Format, Quality, get_format, get_quality, pick_hardware_codec
+from ._formats import Format, get_format, get_quality, pick_hardware_codec
 
 logger = logging.getLogger("comfyui_timesaver.ts_video.encode")
 
@@ -126,17 +126,10 @@ def _audio_layout(channels: int) -> str:
 
 
 def _prepare_audio(audio: Mapping | None, frame_count: int, fps: float):
-    """Привести звук к длительности ролика.
-
-    Короче — добиваем тишиной, длиннее — режем. Иначе последний кадр окажется
-    без звука или звук переживёт картинку, и оба случая выглядят как брак.
-
-    Returns:
-        ``(numpy [C,T] float32, sample_rate)`` или ``(None, 0)``.
-    """
+    """Keep the original track until the actual number of frames is known."""
     import numpy as np
 
-    if not audio or fps <= 0 or frame_count <= 0:
+    if not audio or fps <= 0:
         return None, 0
 
     waveform = audio.get("waveform")
@@ -145,16 +138,15 @@ def _prepare_audio(audio: Mapping | None, frame_count: int, fps: float):
         return None, 0
 
     array = waveform.detach().cpu().numpy() if hasattr(waveform, "detach") else np.asarray(waveform)
+    if array.size == 0:
+        return None, 0
     if array.ndim == 3:
         array = array[0]
     if array.ndim == 1:
         array = array.reshape(1, -1)
-    array = np.ascontiguousarray(array.astype(np.float32))
-
-    # Пустая дорожка — это ОТСУТСТВИЕ звука, а не тишина: дополнив её нулями,
-    # мы вшили бы в файл немую дорожку, которой в источнике не было.
-    if array.shape[1] == 0:
-        return None, 0
+    if array.ndim != 2:
+        raise ValueError("Expected audio as [B,C,T], [C,T] or [T].")
+    array = np.ascontiguousarray(array, dtype=np.float32)
 
     # ⚠️ Раскладка канала должна СОВПАДАТЬ с числом строк, иначе PyAV роняет всю
     # запись: "Expected planar array.shape[0] to equal 2 but got 3" — проверено
@@ -165,17 +157,11 @@ def _prepare_audio(audio: Mapping | None, frame_count: int, fps: float):
     if channels not in _CHANNEL_LAYOUTS:
         logger.warning("%s Unusual channel count (%d); mixing down to stereo.",
                        LOG_PREFIX, channels)
-        if channels > 2:
-            array = np.ascontiguousarray(array[:2])
-        else:
-            array = np.ascontiguousarray(np.repeat(array[:1], 2, axis=0))
+        # AUDIO carries no speaker layout. Preserve L/R and share the
+        # remaining channels equally, normalizing for full-scale signals.
+        shared = array[2:].sum(axis=0) * 0.5
+        array = (array[:2] + shared) / (1.0 + 0.5 * (channels - 2))
 
-    wanted = int(round(frame_count / fps * rate))
-    if array.shape[1] < wanted:
-        pad = np.zeros((array.shape[0], wanted - array.shape[1]), dtype=np.float32)
-        array = np.concatenate([array, pad], axis=1)
-    elif array.shape[1] > wanted:
-        array = array[:, :wanted]
     return array, rate
 
 
@@ -271,7 +257,7 @@ def write_video(
         ten_bit: писать десятью битами там, где формат это умеет.
         fps: частота записи.
         audio: словарь AUDIO ComfyUI или ``None``.
-        frame_count: сколько кадров ожидается (нужно для подгонки звука).
+        frame_count: estimated number of frames. Audio follows the encoded frames.
         metadata: что вшить в контейнер.
         use_hardware: разрешить аппаратный кодировщик, если он откроется.
         to_memory: ``io.BytesIO`` вместо файла (для тестов).
@@ -323,17 +309,13 @@ def write_video(
     width = height = 0
     keep_alpha = False
 
-    # ⚠️ Недописанный файл убирается — но ТОЛЬКО тот, которого до записи не
-    # было. Имя выдаёт `output_path` со свежим номером, так что на деле файл
-    # всегда новый; проверка страхует от совпадения, при котором удалился бы
-    # чужой результат.
-    owns_file = to_memory is None and path is not None and not os.path.exists(path)
+    owns_file = to_memory is None and path is not None
+    if owns_file:
+        try:
+            Path(path).touch(exist_ok=False)
+        except FileExistsError as error:
+            raise RuntimeError(f"Video output already exists: {path}") from error
 
-    # ⚠️ BaseException, а не Exception: «Отмена» в ComfyUI — это
-    # InterruptProcessingException, и она наследует BaseException. Ловя одно
-    # Exception, мы оставляли бы половину ролика в output после каждой отмены.
-    # Удаление идёт ПОСЛЕ выхода из `with`: на Windows открытый контейнером
-    # файл не удаляется, пока его не закрыли.
     try:
         with _open_output(path, fmt, to_memory) as container:
             _apply_metadata(container, metadata)
@@ -398,26 +380,7 @@ def write_video(
                 raise RuntimeError(f"{LOG_PREFIX} Nothing to save: no frames were produced.")
 
             if audio_stream is not None and samples is not None:
-                # ⚠️ Длина звука подгоняется под ФАКТИЧЕСКИ записанные кадры, а
-                # не под заявленные. `frame_count` для видео-источника — это
-                # оценка (`duration * fps`), и совпадать с реальностью она не
-                # обязана: у VFR, у контейнера без длительности, просто на
-                # округлении.
-                #
-                # Замерено на расхождении в 20 кадров: заявили 50, записали 30 —
-                # звук выходил на 0,8 с ДЛИННЕЕ картинки; заявили 30, записали
-                # 50 — на 0,8 с короче. Оба случая выглядят как брак, и оба
-                # лечатся тем, что мерка берётся с уже написанного видео.
-                wanted = (int(round(written / float(fps) * sample_rate)) if fps > 0
-                          else samples.shape[1])
-                if samples.shape[1] < wanted:
-                    import numpy as np
-
-                    pad = np.zeros((samples.shape[0], wanted - samples.shape[1]),
-                                   dtype=np.float32)
-                    samples = np.concatenate([samples, pad], axis=1)
-                audio_cursor = _push_audio(container, audio_stream, samples, audio_cursor,
-                                           min(wanted, samples.shape[1]), sample_rate)
+                # _push_audio has already covered the actual video duration.
                 for packet in audio_stream.encode(None):
                     container.mux(packet)
 
@@ -467,10 +430,12 @@ def _push_audio(container, stream, samples, cursor: int, until: int, rate: int) 
     layout = _audio_layout(samples.shape[0])
 
     while cursor < until:
-        end = min(until, cursor + chunk_size, samples.shape[1])
-        if end <= cursor:
-            break
-        block = np.ascontiguousarray(samples[:, cursor:end])
+        end = min(until, cursor + chunk_size)
+        block = samples[:, cursor:end]
+        if block.shape[1] < end - cursor:
+            # Pad only this packet, even for long clips with a short audio track.
+            block = np.pad(block, ((0, 0), (0, end - cursor - block.shape[1])))
+        block = np.ascontiguousarray(block)
         frame = av.AudioFrame.from_ndarray(block, format="fltp", layout=layout)
         frame.sample_rate = rate
         frame.pts = cursor
@@ -520,13 +485,13 @@ def downscale_frames(frames: Iterable, max_width: int = 1280) -> Iterator:
 
     for array in frames:
         height, width = array.shape[0], array.shape[1]
-        if width <= max_width:
+        new_w = max(2, min(width, max_width) // 2 * 2)
+        scaled_h = round(height * new_w / width) if width > max_width else height
+        new_h = max(2, scaled_h // 2 * 2)
+        if (width, height) == (new_w, new_h):
             yield array
             continue
-        new_w = max_width - (max_width % 2)
-        new_h = int(round(height * new_w / width))
-        new_h -= new_h % 2
-        image = Image.fromarray(array).resize((new_w, max(2, new_h)), Image.BILINEAR)
+        image = Image.fromarray(array).resize((new_w, new_h), Image.BILINEAR)
         yield np.ascontiguousarray(np.asarray(image))
 
 
@@ -586,6 +551,7 @@ def exr_sequence_pass(
     tonemap: str = "reinhard_luma",
     exposure_ev: float = 0.0,
     result: dict,
+    reserved: bool = False,
     on_frame=None,
 ) -> Iterator:
     """Записать секвенцию EXR и попутно отдать кадры для превью.
@@ -614,7 +580,7 @@ def exr_sequence_pass(
     from ...video.hdr._exr_io import write_exr
     from ...video.hdr._tonemap import make_sdr_preview
 
-    folder_is_new = not folder.exists()
+    folder_is_new = reserved or not folder.exists()
     folder.mkdir(parents=True, exist_ok=True)
     written = 0
     total_bytes = 0
@@ -634,8 +600,8 @@ def exr_sequence_pass(
                 height, width = int(frame.shape[0]), int(frame.shape[1])
             written += 1
             target = folder / f"{stem}.{written:06d}.exr"
-            if not target.exists():
-                created.append(target)
+            target.touch(exist_ok=False)
+            created.append(target)
             total_bytes += write_exr(target, frame, half=half)
 
             preview = make_sdr_preview(frame[..., :3].unsqueeze(0), exposure_ev=exposure_ev,
@@ -682,10 +648,25 @@ def output_sequence_path(prefix: str) -> tuple[Path, str, str]:
     Returns:
         ``(папка, основа имени, подпапка относительно output)``.
     """
-    target, _, subfolder = output_path(prefix, "exr")
-    stem = target.stem
-    folder = target.parent / stem
-    return folder, stem, f"{subfolder}/{stem}" if subfolder else stem
+    for target, subfolder in output_candidates(prefix, "exr"):
+        stem = target.stem
+        folder = target.parent / stem
+        try:
+            folder.mkdir()
+        except FileExistsError:
+            continue
+        return folder, stem, f"{subfolder}/{stem}" if subfolder else stem
+
+
+def output_candidates(prefix: str, extension: str):
+    """Keep the original timestamp and folder when concurrent writers collide."""
+    target, _, subfolder = output_path(prefix, extension)
+    yield target, subfolder
+    base, _, digits = target.stem.rstrip("_").rpartition("_")
+    counter = int(digits)
+    while True:
+        counter += 1
+        yield target.with_name(f"{base}_{counter:05}_.{extension}"), subfolder
 
 
 def output_path(prefix: str, extension: str) -> tuple[Path, str, str]:

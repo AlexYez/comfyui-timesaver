@@ -35,6 +35,7 @@ import subprocess
 import threading
 import time
 import wave
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -687,29 +688,29 @@ async def ts_audio_loader_upload_recording(request: web.Request) -> web.StreamRe
         suffix = Path(original_name).suffix.lower()
         if suffix not in SUPPORTED_AUDIO_EXTENSIONS:
             suffix = ".webm"
-        output_name = f"ts_audio_recording_{time.strftime('%Y%m%d_%H%M%S')}_{os.getpid()}_{int(time.time_ns() % 1000000)}{suffix}"
+        from ..._file_output import publish_new
+
+        output_name = f"ts_audio_recording_{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex}{suffix}"
         RECORDINGS_DIR.mkdir(parents=True, exist_ok=True)
         output_path = RECORDINGS_DIR / output_name
-        # Stream to disk with a hard size cap. ComfyUI ships without auth, so
-        # without a cap a LAN client could fill the input directory.
+        temp = output_path.with_suffix(".part")
         total_bytes = 0
-        with output_path.open("wb") as handle:
-            while True:
-                chunk = await audio_part.read_chunk(size=1024 * 1024)
-                if not chunk:
-                    break
-                total_bytes += len(chunk)
-                if total_bytes > _RECORDING_UPLOAD_MAX_BYTES:
-                    handle.close()
-                    try:
-                        output_path.unlink(missing_ok=True)
-                    except OSError:
-                        pass
-                    raise web.HTTPRequestEntityTooLarge(
-                        max_size=_RECORDING_UPLOAD_MAX_BYTES,
-                        actual_size=total_bytes,
-                    )
-                handle.write(chunk)
+        try:
+            with temp.open("xb") as handle:
+                while True:
+                    chunk = await audio_part.read_chunk(size=1024 * 1024)
+                    if not chunk:
+                        break
+                    total_bytes += len(chunk)
+                    if total_bytes > _RECORDING_UPLOAD_MAX_BYTES:
+                        raise web.HTTPRequestEntityTooLarge(
+                            max_size=_RECORDING_UPLOAD_MAX_BYTES,
+                            actual_size=total_bytes,
+                        )
+                    handle.write(chunk)
+            publish_new(temp, output_path)
+        finally:
+            temp.unlink(missing_ok=True)
         return web.json_response({"path": _to_input_annotation(output_path), "filename": output_name})
     except web.HTTPException:
         raise

@@ -470,6 +470,8 @@ async def _preload_route(request):
     except Exception:  # noqa: BLE001
         body = {}
 
+    if not isinstance(body, dict):
+        return _json({"error": "Expected a JSON object."}, status=400)
     name = model_for(body.get("high_quality"))
     try:
         from .._litert_engine import load_engine
@@ -509,6 +511,8 @@ async def _enhance_route(request):
     except Exception:  # noqa: BLE001 - malformed body
         return _json({"error": "Expected a JSON body."}, status=400)
 
+    if not isinstance(body, dict):
+        return _json({"error": "Expected a JSON object."}, status=400)
     text = str(body.get("text") or "")
     if len(text) > ENHANCE_MAX_TEXT_LEN:
         return _json({"error": f"Text longer than {ENHANCE_MAX_TEXT_LEN} characters."}, status=413)

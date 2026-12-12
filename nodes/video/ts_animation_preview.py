@@ -27,6 +27,17 @@ except Exception:
     imageio = None
 
 
+def _remove_temp(path):
+    if path is None:
+        return
+    try:
+        os.remove(path)
+    except FileNotFoundError:
+        pass
+    except OSError as error:
+        logger.warning("%s Failed to remove temp file: %s", LOG_PREFIX, error)
+
+
 class TS_Animation_Preview(IO.ComfyNode):
     @classmethod
     def define_schema(cls) -> IO.Schema:
@@ -93,25 +104,19 @@ class TS_Animation_Preview(IO.ComfyNode):
             )
             audio_path = cls._write_audio_wav(temp_dir, audio_waveform, audio_sample_rate)
 
-        codec_used = cls._write_h265_video(filepath, images, fps_value)
-
-        if audio_path is not None:
-            mux_path = os.path.join(temp_dir, f"ts_animation_preview_mux_{uuid.uuid4().hex}.mp4")
-            duration_seconds = frame_count / fps_value if fps_value > 0 else 0.0
-            try:
-                cls._mux_audio_into_video(filepath, audio_path, mux_path, duration_seconds)
+        mux_path = None
+        try:
+            codec_used = cls._write_h265_video(filepath, images, fps_value)
+            if audio_path is not None:
+                mux_path = os.path.join(temp_dir, f"ts_animation_preview_mux_{uuid.uuid4().hex}.mp4")
+                cls._mux_audio_into_video(filepath, audio_path, mux_path, frame_count / fps_value)
                 os.replace(mux_path, filepath)
-            finally:
-                if os.path.exists(audio_path):
-                    try:
-                        os.remove(audio_path)
-                    except OSError as exc:
-                        logger.debug("%s Failed to remove audio temp %s: %s", LOG_PREFIX, audio_path, exc)
-                if os.path.exists(mux_path):
-                    try:
-                        os.remove(mux_path)
-                    except OSError as exc:
-                        logger.debug("%s Failed to remove mux temp %s: %s", LOG_PREFIX, mux_path, exc)
+        except BaseException:
+            _remove_temp(filepath)
+            raise
+        finally:
+            _remove_temp(audio_path)
+            _remove_temp(mux_path)
 
         TS_Logger.log(
             node_name,
@@ -316,12 +321,15 @@ class TS_Animation_Preview(IO.ComfyNode):
         filename = f"ts_animation_preview_audio_{uuid.uuid4().hex}.wav"
         filepath = os.path.join(temp_dir, filename)
 
-        with wave.open(filepath, "wb") as wf:
-            wf.setnchannels(int(channels))
-            wf.setsampwidth(2)
-            wf.setframerate(int(sample_rate))
-            wf.writeframes(interleaved.cpu().numpy().tobytes())
-
+        try:
+            with wave.open(filepath, "wb") as wf:
+                wf.setnchannels(int(channels))
+                wf.setsampwidth(2)
+                wf.setframerate(int(sample_rate))
+                wf.writeframes(interleaved.cpu().numpy().tobytes())
+        except BaseException:
+            _remove_temp(filepath)
+            raise
         return filepath
 
     @staticmethod
