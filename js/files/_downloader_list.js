@@ -80,7 +80,8 @@ export function ensureListStyles() {
     const style = document.createElement("style");
     style.id = "ts-fdl-list-styles";
     style.textContent = `
-.ts-fdl-list{display:flex;flex-direction:column;gap:6px;height:100%;min-height:0;
+/* Keep the Vue grid track independent of the total height of all model rows. */
+.ts-fdl-list{display:flex;flex-direction:column;gap:6px;height:100%;min-height:0;contain:size;
   position:relative}
 .ts-fdl-list__bar{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .ts-fdl-list__count{font-size:var(--ts-fs-sm);color:var(--ts-muted);white-space:nowrap}

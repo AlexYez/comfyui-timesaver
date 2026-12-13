@@ -176,7 +176,8 @@ function ensureStyles() {
    may shrink, so without this floor the node drew it as a 45 px sliver. */
 .ts-film {
     position: relative; display: flex; flex-direction: column; padding: 4px;
-    box-sizing: border-box; height: 100%; min-height: ${MIN_THUMB_HEIGHT}px; overflow: hidden;
+    /* The classic canvas can allocate less than the requested minimum. */
+    box-sizing: border-box; height: 100%; min-height: min(100%, ${MIN_THUMB_HEIGHT}px); overflow: hidden;
     color: var(--ts-text); font-family: var(--ts-font); pointer-events: auto;
 }
 /* The preview IS the node: it takes all the height the node has. */

@@ -39,7 +39,7 @@ import { api } from "/scripts/api.js";
 
 import { TS_UI_CLASS, ensureThemeStyles, pickLocaleStrings } from "../_theme.js";
 import { openFullscreenOverlay } from "../_fullscreen.js";
-import { addResizableDomWidget, hideWidget, getWidget as getAnyWidget } from "../_dom_widget.js";
+import { addResizableDomWidget, hideWidget, isNodesV2, getWidget as getAnyWidget } from "../_dom_widget.js";
 import { createListEditor } from "./_downloader_list.js";
 import { createSettingsPanel } from "./_downloader_settings.js";
 import { createLinkCheckButton } from "./_downloader_links.js";
@@ -1671,11 +1671,9 @@ function attachListEditor(node, t) {
         minWidth: 320,
         minHeight: 190,
         defaultHeight: 300,
-        // ⚠️ Над нашим виджетом стоят ещё десять обычных: без этой поправки он
-        // просит всю высоту ноды и вылезает за её край (§12.5.1).
-        // Над нашим виджетом остаются только заголовок ноды и скрытые поля,
-        // поэтому запас невелик — но и без него виджет просит всю высоту.
-        chromeHeight: 40,
+        // Vue and canvas reserve different amounts of space around the slot.
+        // Leave roughly the same inset below the actions as at the sides.
+        chromeHeight: isNodesV2() ? 20 : 8,
     });
 
     node.__tsFdlList = editor;
