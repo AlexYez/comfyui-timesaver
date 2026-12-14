@@ -41,7 +41,7 @@ const COMMAND_PACKED = "TS.TidyPacked";
 
 const STRINGS = {
     en: {
-        menu: "Tidy up",
+        menu: "TS Tidy up",
         title: "Tidy layout",
         piped: "Tidy layout + route the wires",
         packed: "Pack as tiles (wires untouched)",
@@ -56,7 +56,7 @@ const STRINGS = {
         failed: "Tidy layout failed — see the browser console.",
     },
     ru: {
-        menu: "Навести порядок",
+        menu: "TS Навести порядок",
         title: "Разложить аккуратно",
         piped: "Разложить и развести провода",
         packed: "Уложить плитками (провода не трогать)",
@@ -244,37 +244,105 @@ function tidyReroutesOnly(canvas) {
     }
 }
 
-/**
- * Пункт меню с подпунктами.
- *
- * ⚠️ Подменю в LiteGraph — это не поле `submenu`, а обработчик, который сам
- * открывает второе меню и передаёт ему `parentMenu`: без этого первое меню
- * закроется вместе со вторым, и выбрать в нём будет нечего.
- */
+// Both Vue and LiteGraph own the submenu lifecycle. Each leaf handles one action.
 function menuEntry(canvas) {
     const t = pickLocaleStrings(STRINGS);
+    const board = canvas || app.canvas;
     return {
         content: t.menu,
         has_submenu: true,
-        callback: (_value, _options, event, parentMenu) => {
-            const board = canvas || app.canvas;
-            const entries = [
+        submenu: {
+            options: [
                 { content: t.title, callback: () => tidy(board) },
                 { content: t.piped, callback: () => tidy(board, true) },
                 { content: t.packed, callback: () => tidyPacked(board) },
                 { content: t.reroutes, callback: () => tidyReroutesOnly(board) },
-            ];
-            new LiteGraph.ContextMenu(entries, {
-                event,
-                parentMenu,
-                callback: (entry) => entry?.callback?.(),
-            });
+            ],
         },
     };
 }
 
+// Vue skips getNodeMenuItems for multi-selection. Keep its own Tidy action
+// intact and supplement only that menu, until Vue provides the hook here too.
+function supplementSelectionMenu(menu) {
+    const canvas = app.canvas;
+    if (!(canvas?.selectedItems?.size > 1)) return;
+    const anchor = menu.querySelector('[class~="icon-[lucide--layout-dashboard]"]')?.closest('[role="menuitem"]');
+    const entry = menuEntry(canvas);
+    if (!anchor || menu.textContent.includes(entry.content)) return;
+
+    const button = (text) => {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = anchor.className + " w-full hover:bg-accent focus:bg-accent whitespace-nowrap";
+        el.setAttribute("role", "menuitem");
+        el.textContent = text;
+        return el;
+    };
+    const trigger = button(entry.content);
+    trigger.setAttribute("aria-haspopup", "menu");
+    trigger.setAttribute("aria-expanded", "false");
+    const arrow = document.createElement("i");
+    arrow.className = "icon-[lucide--chevron-right] ml-auto";
+    trigger.append(arrow);
+    const panel = document.createElement("div");
+    panel.popover = "manual";
+    panel.setAttribute("role", "menu");
+    panel.className = menu.className;
+    Object.assign(panel.style, { position: "fixed", inset: "auto", margin: "0", maxHeight: "95vh" });
+    const close = () => {
+        if (panel.matches(":popover-open")) panel.hidePopover();
+        trigger.setAttribute("aria-expanded", "false");
+    };
+    const open = () => {
+        if (panel.matches(":popover-open")) return;
+        panel.showPopover();
+        trigger.setAttribute("aria-expanded", "true");
+        const { left, right, top } = trigger.getBoundingClientRect();
+        panel.style.left = Math.max(0, right + panel.offsetWidth < innerWidth ? right - 2 : left - panel.offsetWidth + 2) + "px";
+        panel.style.top = Math.max(0, Math.min(top, innerHeight - panel.offsetHeight)) + "px";
+    };
+    for (const action of entry.submenu.options) {
+        const item = button(action.content);
+        item.onclick = () => {
+            close();
+            menu.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+            action.callback();
+        };
+        panel.append(item);
+    }
+    trigger.onpointerenter = open;
+    trigger.onclick = open;
+    trigger.onkeydown = (event) => {
+        if (event.key === "ArrowRight") {
+            event.preventDefault();
+            open();
+            panel.firstElementChild.focus();
+        }
+    };
+    menu.addEventListener("pointerover", (event) => {
+        if (!trigger.contains(event.target) && !panel.contains(event.target) && event.target.closest('[role="menuitem"]')) close();
+    });
+    anchor.after(trigger, panel);
+}
+
+function watchSelectionMenus() {
+    if (!HTMLElement.prototype.showPopover) return;
+    const selector = '[data-reka-menu-content][role="menu"]';
+    new MutationObserver((records) => {
+        for (const record of records) {
+            for (const el of record.addedNodes) {
+                if (!el.hasAttribute?.("data-reka-popper-content-wrapper")) continue;
+                const menu = el.querySelector(selector);
+                if (menu) supplementSelectionMenu(menu);
+            }
+        }
+    }).observe(document.body, { childList: true });
+}
+
 app.registerExtension({
     name: "ts.tidyLayout",
+    setup: watchSelectionMenus,
 
     commands: [
         {
