@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from pathlib import Path
@@ -7,6 +8,8 @@ from aiohttp import web
 from comfy_api.v0_0_2 import IO
 
 from .._shared import make_route_registrars, resolve_prompt_server
+from . import _style_library as lib
+from . import _style_zip as bundles
 
 logger = logging.getLogger("TimesaverVFX_Pack")
 _NO_STYLE_OPTION = "None"
@@ -18,8 +21,7 @@ def _warn_route(message: str) -> None:
 
 
 _PROMPT_SERVER = resolve_prompt_server(_warn_route)
-# Only GET routes are used here; the POST registrar is intentionally unused.
-_register_get, _ = make_route_registrars(_PROMPT_SERVER, _warn_route)
+_register_get, _register_post = make_route_registrars(_PROMPT_SERVER, _warn_route)
 
 
 def _find_pack_root():
@@ -54,21 +56,13 @@ def _styles_json_path():
     return _styles_dir() / "styles.json"
 
 
-def _safe_join(base_dir, rel_path):
-    if not rel_path:
-        return None
+def _personal():
+    # Execution has no HTTP request. Multi-user servers use a separate shared
+    # library, never the default profile's private files.
+    from comfy.cli_args import args
 
-    rel_path = str(rel_path).replace("\\", "/")
-    if rel_path.startswith("/") or ":" in rel_path:
-        return None
-
-    base_path = Path(base_dir).resolve()
-    target_path = (base_path / Path(rel_path)).resolve()
-    try:
-        target_path.relative_to(base_path)
-    except ValueError:
-        return None
-    return str(target_path)
+    profile = "__timesaver" if args.multi_user else "default"
+    return Path(folder_paths.get_user_directory()) / profile / "timesaver" / "styles"
 
 
 def _as_text(value):
@@ -122,18 +116,74 @@ def _load_styles():
         return []
 
 
+def _catalog(previews=True):
+    base = _load_styles()
+    try:
+        return lib.library(base, _personal(), _styles_json_path(), previews)
+    except Exception as exc:
+        logger.error("%s Cannot read personal styles: %s", _LOG_PREFIX, exc)
+        return {"styles": base, "error": True}
+
+
 @_register_get("/ts_styles")
 async def ts_styles_list(request):
-    return web.json_response({"styles": _load_styles()})
+    return web.json_response(await asyncio.to_thread(_catalog), headers={"Cache-Control": "no-store"})
 
 
 @_register_get("/ts_styles/preview")
 async def ts_styles_preview(request):
-    rel_path = request.query.get("path", "")
-    file_path = _safe_join(_styles_dir(), rel_path)
-    if not file_path or not Path(file_path).is_file():
+    root = _personal() if request.query.get("custom") == "1" else _styles_dir()
+    path = lib.image_path(root, request.query.get("path"))
+    if not path:
         return web.Response(status=404)
-    return web.FileResponse(file_path)
+    return web.FileResponse(path, headers={"X-Content-Type-Options": "nosniff"})
+
+
+@_register_post("/ts_styles/custom")
+async def ts_styles_change(request):
+    try:
+        if request.content_type != "application/json" or (request.content_length or 0) > 24 * 1024**2:
+            raise ValueError("Invalid request")
+        payload = await request.json()
+        if not isinstance(payload, dict):
+            raise ValueError("Invalid request")
+        result = await asyncio.to_thread(lambda: lib.change(_load_styles(), _personal(), payload))
+        return web.json_response(result)
+    except Exception as exc:
+        logger.warning("%s Save failed: %s", _LOG_PREFIX, exc)
+        return web.json_response(
+            {"error": str(exc) if isinstance(exc, ValueError) else "Cannot read or write style files"}, status=400
+        )
+
+
+@_register_post("/ts_styles/zip")
+async def ts_styles_zip(request):
+    try:
+        mode = request.query.get("mode")
+        revision = request.query.get("revision")
+        if mode == "export":
+            key = request.query.get("id")
+            raw = await asyncio.to_thread(
+                lambda: bundles.export_zip(_catalog(), _personal(), _styles_dir(), key, revision)
+            )
+            return web.Response(
+                body=raw,
+                content_type="application/zip",
+                headers={
+                    "Content-Disposition": 'attachment; filename="timesaver-styles.zip"',
+                    "Cache-Control": "no-store",
+                },
+            )
+        if request.content_type != "application/zip" or not 0 < (request.content_length or 0) <= bundles.MAX_BYTES:
+            raise ValueError("Expected ZIP up to 128 MiB")
+        raw = await request.read()
+        result = await asyncio.to_thread(lambda: bundles.import_zip(_load_styles(), _personal(), raw, revision, mode))
+        return web.json_response(result)
+    except Exception as exc:
+        logger.warning("%s ZIP failed: %s", _LOG_PREFIX, exc)
+        return web.json_response(
+            {"error": str(exc) if isinstance(exc, ValueError) else "Invalid or unreadable ZIP"}, status=400
+        )
 
 
 class TS_StylePromptSelector(IO.ComfyNode):
@@ -144,12 +194,12 @@ class TS_StylePromptSelector(IO.ComfyNode):
             display_name="TS Style Prompt Selector",
             category="TS/Text",
             essentials_category="Text",
-            description="Pick an art style from a browsable library of 157 previews and output its prompt modifier.",
+            description="Pick an art style from the built-in and personal libraries and output its prompt modifier.",
             inputs=[
                 IO.String.Input(
                     "style_id",
                     default="",
-                    tooltip="Id or name of the style to load. The prompt text itself comes from styles.json.",
+                    tooltip="Id or name of the style to load. The prompt text itself comes from the combined library.",
                 ),
             ],
             outputs=[
@@ -170,34 +220,18 @@ class TS_StylePromptSelector(IO.ComfyNode):
 
     @classmethod
     def fingerprint_inputs(cls, style_id):
-        # The prompt text lives in styles.json, not in the inputs, so the id alone
-        # adds nothing ComfyUI does not already hash — editing a style's prompt
-        # while keeping its id would keep serving the cached text. Track the file's
-        # mtime too, mirroring TS_Qwen3_VL_V3's preset handling.
-        styles_path = _styles_json_path()
-        try:
-            mtime = styles_path.stat().st_mtime if styles_path.exists() else None
-        except OSError:
-            mtime = None
-        return (_as_text(style_id).strip(), mtime)
+        value = _as_text(style_id).strip()
+        match = lib.lookup(_catalog(False)["styles"], value)
+        return (value, match.get("prompt") if match else None)
 
     @classmethod
     def execute(cls, style_id) -> IO.NodeOutput:
-        styles = _load_styles()
         selected_id = _as_text(style_id).strip()
         if not selected_id or selected_id == _NO_STYLE_OPTION:
             return IO.NodeOutput(" ")
 
-        prompt = ""
-        found = False
-        if styles and selected_id:
-            for style in styles:
-                style_id_value = _as_text(style.get("id")).strip()
-                style_name_value = _as_text(style.get("name")).strip()
-                if selected_id in {style_id_value, style_name_value}:
-                    prompt = style.get("prompt", "") or ""
-                    found = True
-                    break
+        found = lib.lookup(_catalog(False)["styles"], selected_id)
+        prompt = (found or {}).get("prompt", "")
 
         if not found:
             logger.warning("%s Style not found: %s", _LOG_PREFIX, selected_id)

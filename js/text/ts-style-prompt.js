@@ -11,6 +11,7 @@
 // only toggle the `hidden` attribute, so thumbnails are never re-fetched and
 // the browse position is restored when the filter is cleared.
 
+import { attachEditor, editorStrings } from "./_style_editor.js";
 import { app } from "/scripts/app.js";
 import { api } from "/scripts/api.js";
 
@@ -31,6 +32,7 @@ const MIN_WIDGET_HEIGHT = 180;
 // Legacy (pre-DOMWidgetImpl frontends) only: node title bar + the search and
 // category rows that live inside the widget's own chrome.
 const WIDGET_CHROME_HEIGHT = 56;
+const MINE = "__personal__";
 const ALL_CATEGORIES = "__all__";
 const SEARCH_DEBOUNCE_MS = 100;
 
@@ -450,6 +452,29 @@ function ensureStyles() {
     font-size: var(--ts-fs);
 }
 `;
+    style.textContent += `
+.ts-style-modal__head { flex-wrap: wrap; gap: 8px; max-height: 36vh; overflow: auto; }
+.ts-style-edit {
+    background: var(--ts-bg); color: var(--ts-text); border: 1px solid var(--ts-border-soft);
+    border-radius: var(--ts-radius-lg); width: min(460px, 90vw); max-height: 90vh; overflow: auto;
+}
+.ts-style-edit::backdrop { background: rgb(0 0 0 / 55%); }
+.ts-style-edit form, .ts-style-edit label { display: grid; gap: 8px; min-width: 0; }
+.ts-style-edit form { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.ts-style-edit small, .ts-style-edit summary { color: var(--ts-muted); }
+.ts-style-edit summary { cursor: pointer; }
+.ts-style-edit details label { margin-top: 8px; }
+.ts-style-edit img[src] { width: 72px; height: 72px; object-fit: contain; margin-right: 10px; }
+.ts-style-edit input:not([hidden]), .ts-style-edit textarea {
+    color: var(--ts-text); background: var(--ts-sunken); border: 1px solid var(--ts-border-soft);
+    border-radius: var(--ts-radius-sm); padding: 8px; font: inherit; min-width: 0;
+}
+.ts-style-edit textarea { min-height: 84px; resize: vertical; }
+.ts-style-edit footer { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.ts-style-modal__thumb:not(:has(img))::before, .ts-style-card:not(:has(img))::before {
+    content: "◇"; display: grid; place-items: center; height: 100%; color: var(--ts-muted); font-size: 24px;
+}
+`;
     document.head.appendChild(style);
 }
 
@@ -461,7 +486,9 @@ function stopPropagation(element, events) {
     });
 }
 
-function makePreviewUrl(relPath) {
+function makePreviewUrl(style) {
+    const relPath = style.preview;
+    if (style.personal_preview) return api.apiURL(`/ts_styles/preview?custom=1&path=${encodeURIComponent(relPath)}&v=${style.stamp}`);
     return api.apiURL(`/ts_styles/preview?path=${encodeURIComponent(relPath)}`);
 }
 
@@ -647,7 +674,16 @@ function setupStyleSelector(node) {
     const sectionRecords = [];
     let searchTimer = null;
 
-    const styleValue = (style) => (style.name || style.id || "").trim();
+    const styleValue = (style) => style.custom ? style.id : (style.name || style.id || "").trim();
+    const resolveSelection = (value) => value && value !== "None" && (
+        state.styles.find(s => s.id === value) || state.styles.find(s => s.original_name === value)
+        || state.styles.find(s => s.name === value));
+    const addPersonal = (select) => {
+        const option = document.createElement("option");
+        option.value = MINE;
+        option.textContent = editorStrings().mine + " (" + state.styles.filter(s => s.custom).length + ")";
+        select.append(option);
+    };
 
     // The library ships an English and a Russian variant of the name, category
     // and description; show the one matching the ComfyUI locale, English being
@@ -670,7 +706,7 @@ function setupStyleSelector(node) {
         if (!value) {
             return false;
         }
-        return value === style.id || value === style.name || value === styleValue(style);
+        return style === resolveSelection(value);
     };
 
     // Set by openStyleLibrary while the fullscreen modal is mounted; lets
@@ -689,7 +725,7 @@ function setupStyleSelector(node) {
         cardRecords.forEach((record) => {
             record.el.classList.toggle(
                 "is-selected",
-                record.value === state.selectedValue || matchesSelection(record.style, state.selectedValue),
+                matchesSelection(record.style, state.selectedValue),
             );
         });
         modalRefresh?.();
@@ -715,8 +751,7 @@ function setupStyleSelector(node) {
         // style shows expanded, no selection returns to the grid.
         if (state.selectedValue) {
             const rec = cardRecords.find(
-                (record) => record.value === state.selectedValue
-                    || matchesSelection(record.style, state.selectedValue),
+                (record) => matchesSelection(record.style, state.selectedValue),
             );
             if (rec && expandedRecord?.value !== rec.value) {
                 expandPreview(rec);
@@ -730,7 +765,7 @@ function setupStyleSelector(node) {
     let expandedRecord = null;
     const expandPreview = (record) => {
         if (!record?.style?.preview) return;
-        expandImg.src = makePreviewUrl(record.style.preview);
+        expandImg.src = makePreviewUrl(record.style);
         expandImg.alt = styleLabel(record.style);
         expandName.textContent = styleLabel(record.style);
         expandName.title = styleTooltip(record.style);
@@ -772,6 +807,7 @@ function setupStyleSelector(node) {
         allOption.value = ALL_CATEGORIES;
         allOption.textContent = `${L.allCategories} (${state.styles.length})`;
         categorySelect.appendChild(allOption);
+        addPersonal(categorySelect);
 
         counts.forEach((entry, key) => {
             const option = document.createElement("option");
@@ -779,6 +815,7 @@ function setupStyleSelector(node) {
             option.textContent = `${entry.label} (${entry.count})`;
             categorySelect.appendChild(option);
         });
+        if (![...categorySelect.options].some(o => o.value === state.category)) state.category = ALL_CATEGORIES;
         categorySelect.value = state.category;
     };
 
@@ -818,20 +855,20 @@ function setupStyleSelector(node) {
                 card.type = "button";
                 card.className = "ts-style-card";
                 card.dataset.value = value;
-                card.title = styleTooltip(style);
+                card.title = (style.custom ? editorStrings().mine + " · " : "") + styleTooltip(style);
 
                 if (style.preview) {
                     const img = document.createElement("img");
                     img.alt = styleLabel(style) || "style";
                     img.loading = "lazy";
-                    img.src = makePreviewUrl(style.preview);
+                    img.src = makePreviewUrl(style);
                     img.onerror = () => { img.remove(); };
                     card.appendChild(img);
                 }
 
                 const label = document.createElement("div");
                 label.className = "ts-style-label";
-                label.textContent = styleLabel(style);
+                label.textContent = (style.custom ? "★ " : "") + styleLabel(style);
                 card.appendChild(label);
 
                 card.addEventListener("click", (event) => {
@@ -885,7 +922,7 @@ function setupStyleSelector(node) {
             const categoryOk = state.category === ALL_CATEGORIES || section.category === state.category;
             let sectionVisible = 0;
             section.records.forEach((record) => {
-                const show = categoryOk && (!query || record.haystack.includes(query));
+                const show = (state.category === MINE ? record.style.custom : categoryOk) && (!query || record.haystack.includes(query));
                 record.el.hidden = !show;
                 if (show) sectionVisible += 1;
             });
@@ -918,11 +955,13 @@ function setupStyleSelector(node) {
         state.loading = true;
         applyFilter();
         try {
-            const response = await fetch(api.apiURL("/ts_styles"));
+            const response = await api.fetchApi("/ts_styles");
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}`);
             }
             const payload = await response.json();
+            state.revision = payload.revision;
+            collapsePreview();
             state.styles = Array.isArray(payload.styles) ? payload.styles : [];
             state.loading = false;
             rebuildCategorySelect();
@@ -942,7 +981,7 @@ function setupStyleSelector(node) {
     // A big, comfortable browser over the SAME style data + selection. Built
     // fresh on open (cheap: cards are plain <img loading="lazy">), torn down on
     // close so no listeners leak.
-    const openStyleLibrary = () => {
+    const openStyleLibrary = (filters = {}) => {
         if (modalRoot) return;
         const doc = node?.graph?.canvas?.canvas?.ownerDocument || document;
 
@@ -985,7 +1024,21 @@ function setupStyleSelector(node) {
         doneBtn.className = "ts-ui-btn ts-ui-btn--primary";
         doneBtn.textContent = L.done;
 
-        head.append(title, mSearch, mCat, selInfo, clearBtn, doneBtn);
+        head.append(title, mSearch, mCat, selInfo);
+        const editor = attachEditor({
+            overlay, head, state, selected: () => resolveSelection(state.selectedValue), preview: makePreviewUrl,
+            reload: async (value) => {
+                if (modalRoot !== overlay) return;
+                const filters = { search: mSearch.value, category: mCat.value };
+                close();
+                await loadStyles();
+                if (!node._tsStyleSelectorSync) return;
+                if (value !== undefined) setSelection(value);
+                openStyleLibrary(value === undefined ? filters : {});
+                if (value) panel.ownerDocument.querySelector(".ts-style-modal__card.is-selected")?.scrollIntoView({ block: "center" });
+            },
+        });
+        head.append(clearBtn, doneBtn);
 
         const mScroll = doc.createElement("div");
         mScroll.className = "ts-style-modal__scroll";
@@ -1011,13 +1064,16 @@ function setupStyleSelector(node) {
         allOpt.value = ALL_CATEGORIES;
         allOpt.textContent = `${L.allCategories} (${state.styles.length})`;
         mCat.appendChild(allOpt);
+        addPersonal(mCat);
         counts.forEach((entry, key) => {
             const opt = doc.createElement("option");
             opt.value = key;
             opt.textContent = `${entry.label} (${entry.count})`;
             mCat.appendChild(opt);
         });
-        mCat.value = ALL_CATEGORIES;
+        mSearch.value = filters.search || "";
+        mCat.value = filters.category || ALL_CATEGORIES;
+        if (!mCat.value) mCat.value = ALL_CATEGORIES;
 
         // Cards, grouped into sticky-header sections like the in-node grid.
         const mRecords = [];
@@ -1047,7 +1103,7 @@ function setupStyleSelector(node) {
                 card.title = L.cardTitle(style.name, style.category || "");
                 card.type = "button";
                 card.className = "ts-style-modal__card";
-                card.title = styleTooltip(style);
+                card.title = (style.custom ? editorStrings().mine + " · " : "") + styleTooltip(style);
 
                 const thumb = doc.createElement("div");
                 thumb.className = "ts-style-modal__thumb";
@@ -1055,7 +1111,7 @@ function setupStyleSelector(node) {
                     const img = doc.createElement("img");
                     img.alt = styleLabel(style) || "style";
                     img.loading = "lazy";
-                    img.src = makePreviewUrl(style.preview);
+                    img.src = makePreviewUrl(style);
                     img.onerror = () => { img.remove(); };
                     thumb.appendChild(img);
                 }
@@ -1068,7 +1124,7 @@ function setupStyleSelector(node) {
                 meta.className = "ts-style-modal__meta";
                 const nm = doc.createElement("div");
                 nm.className = "ts-style-modal__name";
-                nm.textContent = styleLabel(style);
+                nm.textContent = (style.custom ? "★ " : "") + styleLabel(style);
                 meta.appendChild(nm);
                 const descText = descriptionLabel(style) || promptLabel(style);
                 if (descText) {
@@ -1078,10 +1134,11 @@ function setupStyleSelector(node) {
                     meta.appendChild(desc);
                 }
                 card.append(thumb, meta);
+                editor.bind(card, style);
 
                 card.addEventListener("click", (event) => {
                     event.preventDefault();
-                    const next = value === state.selectedValue ? "" : value;
+                    const next = matchesSelection(style, state.selectedValue) ? "" : value;
                     setSelection(next, true);
                 });
 
@@ -1111,7 +1168,7 @@ function setupStyleSelector(node) {
                 const catOk = cat === ALL_CATEGORIES || section.category === cat;
                 let n = 0;
                 section.records.forEach((record) => {
-                    const show = catOk && (!query || record.haystack.includes(query));
+                    const show = (cat === MINE ? record.style.custom : catOk) && (!query || record.haystack.includes(query));
                     record.el.hidden = !show;
                     if (show) n += 1;
                 });
@@ -1122,10 +1179,11 @@ function setupStyleSelector(node) {
         };
 
         const refresh = () => {
+            editor.sync();
             mRecords.forEach((record) => {
                 record.el.classList.toggle(
                     "is-selected",
-                    record.value === state.selectedValue || matchesSelection(record.style, state.selectedValue),
+                    matchesSelection(record.style, state.selectedValue),
                 );
             });
             const sel = mRecords.find((r) => r.el.classList.contains("is-selected"));
@@ -1141,6 +1199,7 @@ function setupStyleSelector(node) {
             modalClose = null;
         };
         const onKey = (event) => {
+            if (overlay.querySelector("dialog[open]")) return;
             if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); }
         };
 

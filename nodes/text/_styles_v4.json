@@ -1,0 +1,630 @@
+{
+ "cave-painting": [
+  "66d3726f81aecc251661f417",
+  "eea94acd58a933b9df490099"
+ ],
+ "mesopotamian-relief": [
+  "40de4c6f44d6f8f4a0f4a88b",
+  "c025ee12258dcc248fae0838"
+ ],
+ "egyptian-wall-painting": [
+  "609bd0a94d1dbb8370c9562a",
+  "ddd7ee28b0ded1a67418fe15"
+ ],
+ "minoan-fresco": [
+  "4e94148312dcd3287c6e9c4e",
+  "a6fa97d0a188b0d22b6d4ec4"
+ ],
+ "greek-vase-painting": [
+  "38dd4d5530b57c1d60598da8",
+  "4298bab30ba176376b2a39c0"
+ ],
+ "roman-mosaic": [
+  "c58fa27109a9584445868c7c",
+  "4e7c94927ca5553d1feda143"
+ ],
+ "byzantine-mosaic": [
+  "a1fc5a266935f582f6cae570",
+  "c8f200b06a95908e1f4165fc"
+ ],
+ "romanesque-fresco": [
+  "0ce12640cfebbb2965d9ea7b",
+  "24a14b1c9bd711ac16672e77"
+ ],
+ "gothic-stained-glass": [
+  "917967140bedb04eb2f02cd4",
+  "cbe36deecde3ac8055fd7adb"
+ ],
+ "icon-painting": [
+  "c4e029aeafea434547754432",
+  "0bb7a034e60bc52c978fcf75"
+ ],
+ "illuminated-manuscript": [
+  "2f145e95b1406be61e87de89",
+  "1f2e97cc194e7b2d9090a821"
+ ],
+ "medieval-tapestry": [
+  "1bf22386050dc57ece597b13",
+  "9189072599aafe998a400f14"
+ ],
+ "chinese-ink-painting": [
+  "7286effb41f6d8b98176d366",
+  "f0ae06dc6f465e8804f178c8"
+ ],
+ "ukiyo-e": [
+  "87d7be0d44d23bbf4ae1f494",
+  "14e7aafb8bf23d439326c7b0"
+ ],
+ "sumi-e": [
+  "7bcfe7ab8426c8142e17e977",
+  "65631661dc32d6e32a551005"
+ ],
+ "persian-miniature": [
+  "a83fdb996c98fe6ef4bbce3a",
+  "c494f73192cb1b9e12b92109"
+ ],
+ "mughal-miniature": [
+  "2d2a1f60e5bc0d98b05f11cd",
+  "e0926de334463b5d6b74be2c"
+ ],
+ "islamic-geometric-pattern": [
+  "91a293872c52b3a69eff1d4f",
+  "eaa5b7b67c70263120de3d41"
+ ],
+ "minhwa": [
+  "d1a88553a8da5a1b606f47d6",
+  "072afc46c75089294f4efda4"
+ ],
+ "thai-temple-mural": [
+  "47ff37840eeaa9ab63cd6548",
+  "489d6582e57acb25f134a329"
+ ],
+ "russian-lubok": [
+  "ed489d40b6c7bb3aaf9a9dd3",
+  "e30eb3a950f54ebc8a1beba9"
+ ],
+ "african-tribal-art": [
+  "11fec3ff8d946997775adda3",
+  "fb814e1edf0885b58c5734b1"
+ ],
+ "aboriginal-dot-painting": [
+  "13b348e23fb97be9aa20c047",
+  "06494864687d48cf33b8e86a"
+ ],
+ "mesoamerican-codex": [
+  "bbe17981eb7fc876d0169945",
+  "e363164e62603031998edafd"
+ ],
+ "celtic-knotwork": [
+  "8ebc0bcd1e21b90a08802cf4",
+  "a5812028109d834627863c07"
+ ],
+ "alebrije": [
+  "753bdabc3381dad1b0321a88",
+  "bcc880767895aa790610221f"
+ ],
+ "madhubani": [
+  "0b3a874413ed1c5c01469b3e",
+  "7e74388a2494d53bd262afa5"
+ ],
+ "warli": [
+  "81fdce1879c5c106a96775c5",
+  "b41da348885a131dc84f2149"
+ ],
+ "pichwai": [
+  "a38a5d59d148ad7cd0d96fa5",
+  "47e246937ccaf24e5ed6506c"
+ ],
+ "scandinavian-folk-art": [
+  "c5d0a2f31b61c1090d03b6a3",
+  "8026ad8c552a3f448c3846c7"
+ ],
+ "renaissance": [
+  "2fecc885c43d0b8ae3e497f4",
+  "87cac405f0971238d191973f"
+ ],
+ "mannerism": [
+  "98106e102011145600cad73c",
+  "126de07bf7f8d32fb884d4d5"
+ ],
+ "baroque": [
+  "130f70c4a92ae45f8e88d569",
+  "a6106d4529fc2f2a08743a4c"
+ ],
+ "dutch-still-life": [
+  "656a7103b62c81801f594e0b",
+  "d0e34225f4f09d5690cecd93"
+ ],
+ "rococo": [
+  "a581a2d0c51e9badb9dd0031",
+  "3d16b1565167e1323b454b21"
+ ],
+ "neoclassicism": [
+  "3801b5cf1872211b23d4bdf8",
+  "7a2334e9ee230666afb758fd"
+ ],
+ "romanticism": [
+  "600678c9d2153bf5d785c4cb",
+  "2c044038c3763c0e628a197c"
+ ],
+ "realism": [
+  "413d08fa0865472a53b562ce",
+  "113b91ee5f98a33e9a012149"
+ ],
+ "gothic-romantic-portraiture": [
+  "77ba20a55de409c7c221a29f",
+  "38ac3ec2530a38bc41838d81"
+ ],
+ "pre-raphaelite": [
+  "228f6f46149f366bdf043431",
+  "a10cb815c8388bbbdecf47e1"
+ ],
+ "impressionism": [
+  "fdbb1467fb9de6903c23f844",
+  "cc8f0eb34dc68163b7ee74f9"
+ ],
+ "pointillism": [
+  "1a33cef2dfbaa262d076fa87",
+  "3a8e61fd93c4ddcd518beed4"
+ ],
+ "post-impressionism": [
+  "04080854b6b9b55ba569f0ac",
+  "44835de9d47f1c6ecbf19691"
+ ],
+ "symbolism": [
+  "9bdf2df7d867b413dc662099",
+  "764a5cac54aaea13992d762b"
+ ],
+ "art-nouveau": [
+  "14355df3d50fc2de4211dd9a",
+  "c4e39f53e5839ce3900c5805"
+ ],
+ "vienna-secession": [
+  "39ad95fe5b1eff6699c0bd8e",
+  "84dfa44b44208b42f8459098"
+ ],
+ "fauvism": [
+  "699e6ef85cb7a44c038db76e",
+  "c9edf7092107ae24cd5c6168"
+ ],
+ "belle-epoque": [
+  "5317322b917837795330803f",
+  "5a9cac6e6ab1e789a5e02239"
+ ],
+ "edwardian-illustration": [
+  "af0d59d22a74e089633a3d46",
+  "bf7354c3781cfeef1c65a9dd"
+ ],
+ "expressionism": [
+  "430b4461dafb9358581ae3fb",
+  "5daae3e1777dabb5a83d9e57"
+ ],
+ "cubism": [
+  "dc668843e8fe18e4cf02b728",
+  "2ed93b51167fa2d1d94cc754"
+ ],
+ "futurism": [
+  "37086ea286a5576492675b4c",
+  "a513f7102e8653e32015c021"
+ ],
+ "dada-photomontage": [
+  "03ea5ae3cced670fe6585629",
+  "ced9cd5934d4fce1d8e3deed"
+ ],
+ "suprematism": [
+  "1b076f925f67c2fe9774755c",
+  "6da31ee10d29a45d29625933"
+ ],
+ "constructivism": [
+  "f61d78d2c34d7ade3bce2c57",
+  "8fac3e32087275b9737c1275"
+ ],
+ "bauhaus": [
+  "e35810f7857c248aebea3504",
+  "7c5a4a08a9863c66a0c60844"
+ ],
+ "de-stijl": [
+  "d574e3350eb5863b2299a976",
+  "4b6d9683ab4d0d6fbb47a4ca"
+ ],
+ "surrealism": [
+  "a926992d78a89dc8984e1228",
+  "2316d969d42ecba7d44cc969"
+ ],
+ "art-deco": [
+  "7110b52e47946a7f634cdcb9",
+  "f0c504e07b1ea2485dbd7a89"
+ ],
+ "abstract-expressionism": [
+  "435a15766337552d3528417e",
+  "83e9f5109e55b339a941dcdc"
+ ],
+ "pop-art": [
+  "185506bd94c4c9bf8331aff4",
+  "180fef5089b45c5928b83a44"
+ ],
+ "op-art": [
+  "7443a339311c8bbf79231381",
+  "ce9b4491d7bbbe5c0f9b987f"
+ ],
+ "minimalism": [
+  "18ab7c33dc31962291c108c8",
+  "e65fdf24452d4a01df73dace"
+ ],
+ "hyperrealism": [
+  "11c95aa16e11f7d0bea917a3",
+  "7110d43958ccfcfa4a84fa8e"
+ ],
+ "naive-art": [
+  "180df58ca7a4b9227b643588",
+  "a05fe95a23643d81b23b44fc"
+ ],
+ "art-brut": [
+  "f3a6eb210c49eb2e4260d593",
+  "16947c5931d97adf37d5b511"
+ ],
+ "memphis-design": [
+  "4dc65e699639d89de7db23a6",
+  "d3aac8c29e619c5001578a96"
+ ],
+ "biomechanical-horror": [
+  "804e6b9935b3854dc6ec5ede",
+  "f04dff3b31922ee64466a6dd"
+ ],
+ "swiss-style": [
+  "dc2764171dd23ff27c6e749b",
+  "e74500db1ce25068b3dd46a9"
+ ],
+ "propaganda-poster": [
+  "31ad9fde937996b61712f816",
+  "fadb6d165e9301462700d556"
+ ],
+ "risograph-print": [
+  "dbb6e9ffb46f452eb532c87b",
+  "c9d7f5fba07b32e62228c540"
+ ],
+ "screen-print": [
+  "a174be0dea63768fa4163027",
+  "857be6d3fe59b2fee49531e6"
+ ],
+ "linocut": [
+  "deb7bf17e89398edbb0660cd",
+  "f02c041c682b12c26f502da7"
+ ],
+ "etching": [
+  "700ba04857469b746602292c",
+  "02a6c3906d580655e36a0ecf"
+ ],
+ "woodcut": [
+  "a4f4c1205c7e3bdf1bb56bbe",
+  "243a1e276b5ee5f96f709292"
+ ],
+ "blueprint": [
+  "ec4927434e0db419fe171cea",
+  "f7f3e95dd6ebeac39fb0d344"
+ ],
+ "victorian-engraving": [
+  "280b70eb16f9a1b8fdd7cf70",
+  "1cf22af147928346859fd779"
+ ],
+ "graphic-portrait-poster": [
+  "011e67985d7c0351fe670a62",
+  "7bed2f473f08bce493bdf6b4"
+ ],
+ "golden-age-illustration": [
+  "e36644f808415226765decb2",
+  "6dddc14c50316d335b990fc3"
+ ],
+ "children-s-book-illustration": [
+  "5f3fba1df1d9fbd6094be17f",
+  "b296bede6dde56944faa704d"
+ ],
+ "ligne-claire": [
+  "738d4bc636747a0e21227e33",
+  "d239e00b18e1561d61684fe1"
+ ],
+ "comic-book-art": [
+  "c4bd3c5a4838015d9cba70cc",
+  "02958463d2cdcf45ad09ff4b"
+ ],
+ "manga": [
+  "7f3587ea0b1c8e797e93fc38",
+  "e37459b8a840955922b1a0ec"
+ ],
+ "anime-still": [
+  "2bef416857eb2263bb3a0b3a",
+  "ae1ba0c06f53be4a3990fc6c"
+ ],
+ "noir-comic": [
+  "eb7af6f0474f770663613069",
+  "5f9768bca89c92e02be4577e"
+ ],
+ "caricature": [
+  "437d2121900145de7fbc9232",
+  "0851e059b814615d961d564f"
+ ],
+ "pin-up": [
+  "957c7e0b84c1e51652b16c1b",
+  "ba07742397c86143dcc1367c"
+ ],
+ "botanical-illustration": [
+  "88a73e4707ae9d27850ff3f9",
+  "92a2fde880d7bd8a0805bfb8"
+ ],
+ "anatomical-plate": [
+  "4199cce99122db52c9ada61e",
+  "16d85a091422de3ef059cc9c"
+ ],
+ "antique-map": [
+  "7b4ee478afa0196b357e3462",
+  "218af08c3b57f8ff0b8cfe4d"
+ ],
+ "storybook-pastoral-animation": [
+  "8d7a348c452237f2effd618c",
+  "928b146559492876c5143460"
+ ],
+ "flat-geometric-editorial": [
+  "2b2107b28f680b052bfb6b2e",
+  "0d31332813b4d559fb86a706"
+ ],
+ "analog-film": [
+  "9611fad301830e8f04b4d6e2",
+  "9ab0bd8900a73cf75027e10d"
+ ],
+ "polaroid": [
+  "c3139461276f18d693bbaae9",
+  "037f734ed86120c1b08f1565"
+ ],
+ "lomography": [
+  "e62db55ecdeeb4702be8bf7f",
+  "f7b380a8c0e58472d4255c84"
+ ],
+ "disposable-camera": [
+  "3ea4eaa959ddabe06ea95977",
+  "fe5012899491da82b95b2492"
+ ],
+ "infrared-photography": [
+  "6f6696a18279027ef08e9ee4",
+  "70b42dddd06b4eee1388cf6c"
+ ],
+ "double-exposure": [
+  "a0b8be9b992edba632768154",
+  "09522db7498f58af1c06243e"
+ ],
+ "film-noir": [
+  "7c28042505ee42a511e40e10",
+  "54de5d2eb13332ca90daf074"
+ ],
+ "neo-noir": [
+  "bffb7fe18ef6b4561ca51eba",
+  "1b81f6ae9d0e0bea8e5c1bd9"
+ ],
+ "technicolor": [
+  "5dad19d3b915395b271f5657",
+  "38353be0d26fedbab1de040a"
+ ],
+ "german-expressionist-cinema": [
+  "0bbd2419afadd36fba46b9f0",
+  "69fe0a03fc36cf11ea858488"
+ ],
+ "giallo": [
+  "d127008fafa4672f951901fd",
+  "831d405cc2fe7228b9608acb"
+ ],
+ "spaghetti-western": [
+  "e73786a6cf33f3f0aca68b3e",
+  "7ac14245a0d63093a09d804f"
+ ],
+ "silent-film": [
+  "651e6e3ad8d8e6e9c12fc960",
+  "ff8041704ca4673f5b7a3d9d"
+ ],
+ "found-footage": [
+  "e8b5c6d33fbf62759b2784c0",
+  "cdb33775f415bdc7c1d3b7aa"
+ ],
+ "watercolor": [
+  "90e0dc49182d4e2f33546fe6",
+  "a0993f5f84d31120f6fc67d5"
+ ],
+ "gouache": [
+  "bfa3509060713bf235352a94",
+  "3a8ce137e2a5a3b0408e504f"
+ ],
+ "impasto-oil": [
+  "a8bb9cccea3e211b2fdc8956",
+  "ef722974e42c0f18617aceb3"
+ ],
+ "soft-pastel": [
+  "c3a69a9577934a971a9c3027",
+  "3d9207d04f8fed6e3f44bfb3"
+ ],
+ "pencil-sketch": [
+  "85e48e018eb5f40fbe717ef0",
+  "0d6042eebd68c332dd0504a6"
+ ],
+ "charcoal-drawing": [
+  "4f88220b9c11a8242bfb1b15",
+  "18c2940de8078c95542e8f11"
+ ],
+ "pen-and-ink": [
+  "e8e34bfc344b1db8c60338ad",
+  "8b09b54e234d28b434d41ca2"
+ ],
+ "paper-collage": [
+  "7b576bd0b30f33fd5e0cfe81",
+  "ea5fc0a31789b4836a5e58a3"
+ ],
+ "papercut": [
+  "d87a6ce35f0b58a6a516197b",
+  "bbc83c5106ad6da76ec69d08"
+ ],
+ "claymation": [
+  "106f91569bdfac7fd70628f7",
+  "6dc7b0fcaaec3c007d7876db"
+ ],
+ "embroidery": [
+  "a237097c2d5a4d1255d34d76",
+  "94dfac653d23f23d867d4bda"
+ ],
+ "amigurumi": [
+  "8dbc5c1245d368ace8ada4d7",
+  "0c3895ab771bd235dbfc721d"
+ ],
+ "wood-carving": [
+  "b9c66505d29daa94c89b6177",
+  "0dc59451720d7edb07959f4a"
+ ],
+ "porcelain": [
+  "0325fea7de8a33b6c5636766",
+  "b197d261ec426b572ea7c4c4"
+ ],
+ "liquid-chrome": [
+  "e9c98ed42736614e83621c16",
+  "92785397930b65228dbe035e"
+ ],
+ "holographic": [
+  "f017dd95b80da61b6d8b10d7",
+  "74efad0e52e522c1db3e25ff"
+ ],
+ "frosted-glass": [
+  "f593f7714bec403b77582bd3",
+  "cceeaac65f71902aa1ecff90"
+ ],
+ "translucent-resin": [
+  "2aba8b7c0ee49cd558ffe129",
+  "548dd22cc5e2d0efca23bec7"
+ ],
+ "velvet": [
+  "ca6044eb7da91342f2f279d5",
+  "5fd61250ca8799f680e5c1bb"
+ ],
+ "embossed-foil": [
+  "b7a284be6d89307e028ce23d",
+  "cddb03810df2cc5556069a8c"
+ ],
+ "glossy-latex": [
+  "2ad42fa934010203d730c41f",
+  "01de798d4dba7b29f3b8ff25"
+ ],
+ "digital-painting": [
+  "2484b86ab35a109ededfb7f1",
+  "eb63165b48e79a3280aaacac"
+ ],
+ "concept-art": [
+  "61c1799487463f1ecddfe516",
+  "f55e6063d73041b8c5be8d63"
+ ],
+ "matte-painting": [
+  "399b08bff0aaf237b58fffeb",
+  "428a0e09c1103c03b87879ee"
+ ],
+ "3d-render": [
+  "147fd8eae8dcab19943beac2",
+  "6a919f2912aa7f3d256ee02e"
+ ],
+ "clay-render": [
+  "be9ab5987475eef9e5afa2fd",
+  "b2a48ff9f4798d9c26494afc"
+ ],
+ "low-poly": [
+  "8fb50e7a54b7bc9a1b84e645",
+  "4d905a8628565f4226c53fe4"
+ ],
+ "voxel-art": [
+  "a3aec43d80efdd024eadd032",
+  "93bbd7dc50574794d152cfe6"
+ ],
+ "isometric": [
+  "8e4556ddc762b15b01d0c25c",
+  "4b7f88754ffac95666ce0333"
+ ],
+ "pixel-art": [
+  "729556ddcf7380a02261fce9",
+  "4e449c03c0fa1bf4f74c4f38"
+ ],
+ "glitch-art": [
+  "254571194d1120a03877a35c",
+  "c9375e6be472dcbee68f6d78"
+ ],
+ "ascii-art": [
+  "d8fcfe64558177956e6c4e60",
+  "f1badf3c9387bfa4f81782ae"
+ ],
+ "wireframe": [
+  "859de0693c0773aad440f80d",
+  "d298f77efd6340516f0d44fe"
+ ],
+ "epic-fantasy-concept": [
+  "906c3396a52d3a9d3614a48e",
+  "d9730677d89a29a47fbe46ee"
+ ],
+ "luminous-cinematic-realism": [
+  "efe87e05321dc17d2913efde",
+  "06922d1da441f11ffd4f1926"
+ ],
+ "rounded-3d-mascot": [
+  "4dff8763570c817a85e72716",
+  "30023b4ff82a150fc92d2f9f"
+ ],
+ "psychedelic-poster": [
+  "e3f91e277e3706c0fb9c7139",
+  "87d636e1d944b5a93097dcf9"
+ ],
+ "retrofuturism": [
+  "d3d2a17e7f9e2bbc459e68da",
+  "ef0c89fa16204f033f3e4f24"
+ ],
+ "synthwave": [
+  "09abdb156af1f544ab18361a",
+  "9d4e4ecf43d5a11991e797bb"
+ ],
+ "vaporwave": [
+  "ad192e35f38a15e7ae852a5e",
+  "8b8b71d3200e773287c4747e"
+ ],
+ "y2k-aesthetic": [
+  "fa4f8d5361a4d445fa7dbb3c",
+  "cb8410f4bf34aa37a5a63821"
+ ],
+ "graffiti": [
+  "81d3a782b08d5452e3ca117e",
+  "2c9fe547683a878678696811"
+ ],
+ "stencil-street-art": [
+  "c0e531df9b460e437b80245f",
+  "44c1a64fc1a4963c45879c21"
+ ],
+ "old-school-tattoo": [
+  "2c61b5fc73aa3a4af2e522b1",
+  "19a0d8cdc04644f499e6306d"
+ ],
+ "irezumi": [
+  "24ec9c3b7e9177345f30306d",
+  "52800d1d4e0e8261ffcfbb5c"
+ ],
+ "mid-century-modern": [
+  "178073497023f7a1c3030985",
+  "62ea706ec43623ea4d1e88a1"
+ ],
+ "sixties-mod": [
+  "32f81a82cc40fda5abfbf1c8",
+  "3781a8991f705cc14a38a894"
+ ],
+ "seventies-retro": [
+  "1db65de161e2c3a889b26a28",
+  "94dc0e8ce5a98e70a9cdde45"
+ ],
+ "eighties-arcade": [
+  "e8aa78bc03320fa5f39dd401",
+  "f8a8b5e3eb2d46dfd1373a89"
+ ],
+ "nineties-grunge": [
+  "6e4e64323fdeedc955e32a69",
+  "e4ca331c2ccb139379117ca2"
+ ],
+ "frutiger-aero": [
+  "91bede3917a2aa224b3b2ac2",
+  "b5ee57df822d082cf866e254"
+ ]
+}
