@@ -1,0 +1,5 @@
+Ruach Studio, YuE2-VAE-RS kit, Apache-2.0 (see LICENSE)
+https://huggingface.co/goldhub/YuE2-VAE-RS-x3/tree/bbe142eb29d7de26b1a9a713dfa723822fdfc6c4/VAE-RS/kit
+Files yue2_vae_rs.py and yue2_vae_rs256.py, adapted for package-relative
+imports, unused standalone tools omitted, formatting adjusted.
+No weights included. Decoder weights have their own license.

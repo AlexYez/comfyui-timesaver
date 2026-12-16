@@ -7,6 +7,9 @@ from pathlib import Path
 
 from comfy_api.v0_0_2 import IO
 
+EMBEDDED = "Embedded VAE"
+CHAIN = "U1 + D256"
+
 
 def _tower_depth(weights, prefix: str) -> int:
     layer = re.compile(re.escape(prefix) + r"model\.layers\.(\d+)\.")
@@ -17,14 +20,14 @@ def _tower_depth(weights, prefix: str) -> int:
 
 
 def _load_checkpoint(path: str):
-    import torch
     import comfy.model_detection as detection
     import comfy.model_management as mm
     import comfy.model_patcher as patching
     import comfy.sd as sd
     import comfy.storage
-    import comfy.utils as utils
     import comfy.text_encoders.hunyuan_video as text_detection
+    import comfy.utils as utils
+    import torch
     from comfy.supported_models import YuE2
     from comfy.supported_models_base import ClipTarget
     from comfy.text_encoders import yue2
@@ -117,16 +120,28 @@ class TS_YuE2CheckpointLoader(IO.ComfyNode):
                         "Reads layer counts from the file, including the 38-layer YuE2-RS-FTW-4.6B.",
             inputs=[IO.Combo.Input("ckpt_name", options=checkpoints,
                                    tooltip="Put the ComfyUI BF16 or INT8 ConvRot safetensors in models/checkpoints. "
-                                           "Use the all-in-one file with tokenizer and VAE.")],
+                                           "Use the all-in-one file with tokenizer and VAE."),
+                    IO.Combo.Input("decoder", options=[EMBEDDED, CHAIN], default=EMBEDDED, optional=True,
+                                   tooltip="Embedded VAE uses the checkpoint. For U1 + D256 put both Ruach Studio "
+                                           "safetensors in models/vae/yue2/. Keep VAE Decode Audio connected. "
+                                           "Decoding runs in FP32 at 48 kHz stereo.")],
             outputs=[IO.Model.Output(), IO.Clip.Output(), IO.Vae.Output()],
         )
 
     @classmethod
-    def execute(cls, ckpt_name):
+    def execute(cls, ckpt_name, decoder=EMBEDDED):
         import folder_paths
 
         path = folder_paths.get_full_path_or_raise("checkpoints", ckpt_name)
-        return IO.NodeOutput(*_load_checkpoint(path))
+        if decoder in (None, EMBEDDED):
+            return IO.NodeOutput(*_load_checkpoint(path))
+        if decoder != CHAIN:
+            raise ValueError(f"Unknown YuE2 decoder: {decoder}")
+        from ._yue2_decoder import ChainVAE, decoder_paths
+
+        paths = decoder_paths()
+        model, clip, embedded = _load_checkpoint(path)
+        return IO.NodeOutput(model, clip, ChainVAE(embedded, paths))
 
 
 NODE_CLASS_MAPPINGS = {"TS_YuE2CheckpointLoader": TS_YuE2CheckpointLoader}

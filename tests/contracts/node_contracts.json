@@ -8000,12 +8000,19 @@
     "class_name": "TS_YuE2CheckpointLoader",
     "display_name": "TS YuE2 Checkpoint Loader",
     "effective_widget_order": [
-      "ckpt_name"
+      "ckpt_name",
+      "decoder"
     ],
     "inputs": [
       {
         "index": 0,
         "name": "ckpt_name",
+        "type": "Combo"
+      },
+      {
+        "index": 1,
+        "name": "decoder",
+        "optional": true,
         "type": "Combo"
       }
     ],
@@ -8023,7 +8030,12 @@
         "type": "Vae"
       }
     ],
-    "python_file": "nodes/audio/ts_yue2_checkpoint_loader.py"
+    "python_file": "nodes/audio/ts_yue2_checkpoint_loader.py",
+    "widgets": {
+      "decoder": {
+        "default": "Embedded VAE"
+      }
+    }
   },
   "TS_YuE2CoverScore": {
     "api": "v3",
